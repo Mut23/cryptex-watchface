@@ -37,7 +37,23 @@ module.exports = [
         ]
       },
       { type: 'color', messageKey: 'ACCENT', label: 'Highlight colour', defaultValue: 'FF0000', sunlight: true, capabilities: ['COLOR'] },
-      { type: 'toggle', messageKey: 'ANIMATE', label: 'Spin columns when they change', defaultValue: true }
+      { type: 'toggle', messageKey: 'ANIMATE', label: 'Spin columns when they change', defaultValue: true },
+      {
+        type: 'toggle',
+        messageKey: 'SFX_ENABLED',
+        label: 'Mechanical sound when spinning',
+        description: 'Rolling, gears and a locking click, synchronised to the spin. Needs a watch with a speaker (Time 2 / Pebble 2 Duo) and is silent during Quiet Time.',
+        defaultValue: true
+      },
+      {
+        type: 'slider',
+        messageKey: 'SFX_VOLUME',
+        label: 'Sound volume',
+        defaultValue: 20,
+        min: 5,
+        max: 100,
+        step: 5
+      }
     ]
   },
   {

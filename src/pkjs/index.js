@@ -1,10 +1,23 @@
 // Settings and temperature for Cryptex. Weather comes from Open-Meteo (no API key needed).
 var Clay = require('@rebble/clay');
 var clayConfig = require('./config');
-var clay = new Clay(clayConfig, null, { autoHandleEvents: false });
+var customClay = require('./custom-clay');
+var clay = new Clay(clayConfig, customClay, { autoHandleEvents: false });
 
 var ROWS_WITH_TEMPERATURE = [3, 8];   // temperature; battery and temperature
 var ROW_DEFAULTS = { ROW_2: 1, ROW_4: 8 };   // keep in step with main.c
+var SPEAKER_PLATFORMS = ['emery', 'flint'];  // PebbleOS 4.9+ Speaker API
+
+// Only these watches can play the mechanical sound effects.
+function watchHasSpeaker() {
+  try {
+    var info = (typeof Pebble !== 'undefined' && typeof Pebble.getActiveWatchInfo === 'function')
+      ? Pebble.getActiveWatchInfo() : null;
+    return !!info && SPEAKER_PLATFORMS.indexOf(info.platform) >= 0;
+  } catch (e) {
+    return false;
+  }
+}
 
 // Choices saved by the settings page.
 function settings() {
@@ -117,6 +130,7 @@ Pebble.addEventListener('ready', updateWeather);
 Pebble.addEventListener('appmessage', updateWeather);
 
 Pebble.addEventListener('showConfiguration', function () {
+  clay.meta.userData = { hasSpeaker: watchHasSpeaker() };
   Pebble.openURL(clay.generateUrl());
 });
 
@@ -130,8 +144,14 @@ Pebble.addEventListener('webviewclosed', function (e) {
     DAY_FIRST: number('DAY_FIRST', 0),
     ANIMATE: flag('ANIMATE', 1),
     BT_ALERT: flag('BT_ALERT', 1),
-    ACCENT: accent()
+    ACCENT: accent(),
+    SFX_ENABLED: flag('SFX_ENABLED', 1),
+    SFX_VOLUME: number('SFX_VOLUME', 20)
   };
+  if (!watchHasSpeaker()) {
+    delete message.SFX_ENABLED;
+    delete message.SFX_VOLUME;
+  }
   Pebble.sendAppMessage(message, updateWeather, function () {
     console.log('Settings could not be sent to the watch');
   });

@@ -38,10 +38,31 @@
       "ANIMATE",
       "DAY_FIRST",
       "BT_ALERT",
-      "ACCENT"
+      "ACCENT",
+      "SFX_ENABLED",
+      "SFX_VOLUME"
     ],
     "resources": {
-      "media": []
+      "media": [
+        {
+          "file": "data/sfx_tread.bin",
+          "name": "SFX_TREAD",
+          "type": "raw",
+          "targetPlatforms": ["emery", "flint"]
+        },
+        {
+          "file": "data/sfx_gear.bin",
+          "name": "SFX_GEAR",
+          "type": "raw",
+          "targetPlatforms": ["emery", "flint"]
+        },
+        {
+          "file": "data/sfx_flip.bin",
+          "name": "SFX_FLIP",
+          "type": "raw",
+          "targetPlatforms": ["emery", "flint"]
+        }
+      ]
     }
   },
   "dependencies": {

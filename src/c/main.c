@@ -1,4 +1,6 @@
 #include <pebble.h>
+#include <string.h>
+#include "sfx.h"
 
 // Cryptex: a four-by-five grid of block digits, like the rings of a cryptex.
 // The middle row is the time; the rows either side carry the date, weather, steps or
@@ -16,7 +18,8 @@ enum {
 };
 enum { STYLE_NONE, STYLE_BAR, STYLE_FRAME, STYLE_COUNT };
 // Key 1 held an earlier settings layout; keys 2 and 3 are the temperature and its time.
-enum { PERSIST_TEMP = 2, PERSIST_STAMP = 3, PERSIST_SETTINGS = 5 };
+// Key 5 is the settings layout without the sound options; key 6 is the current one.
+enum { PERSIST_TEMP = 2, PERSIST_STAMP = 3, PERSIST_SETTINGS = 5, PERSIST_SETTINGS_V2 = 6 };
 
 typedef struct {
   uint8_t rows[ROWS];   // what each row shows (only the rows either side of the time are used)
@@ -25,7 +28,15 @@ typedef struct {
   uint8_t day_first;    // 27 11 rather than 11 27
   uint8_t bt_alert;
   uint8_t accent;       // GColor8 argb
+  uint8_t sfx_enabled;  // mechanical sound while the rings spin
+  uint8_t sfx_volume;   // 0..100, speaker platforms only
 } Settings;
+
+// The layout stored under PERSIST_SETTINGS before sound options were added.
+typedef struct {
+  uint8_t rows[ROWS];
+  uint8_t style, animate, day_first, bt_alert, accent;
+} SettingsV1;
 
 // Each column is a ring of glyphs that spins as one piece. Rings that turn start together,
 // each in a direction and for a distance picked at random, so they stop one after another.
@@ -60,6 +71,7 @@ typedef struct {
 static Ring s_rings[COLS];
 static AppTimer *s_frame_timer;      // runs while any ring is spinning
 static time_t s_epoch;               // launch time, so millisecond clocks fit in 32 bits
+static bool s_sfx_playing;           // the current spin has sound, so play a click when it stops
 
 static bool s_connected;
 static BatteryChargeState s_battery;
@@ -273,7 +285,13 @@ static void frame_tick(void *context) {
     else spinning = true;
   }
   if (s_canvas) layer_mark_dirty(s_canvas);
-  if (spinning) s_frame_timer = app_timer_register(FRAME_MS, frame_tick, NULL);
+  if (spinning) {
+    s_frame_timer = app_timer_register(FRAME_MS, frame_tick, NULL);
+  } else if (s_sfx_playing) {
+    // The last ring has just locked in: one crisp mechanical detent click.
+    s_sfx_playing = false;
+    sfx_play_lock(s_settings.sfx_volume);
+  }
 }
 
 // Sets ring c spinning from what it shows now to `next`, passing `filler` random glyphs on the way.
@@ -315,6 +333,7 @@ static void refresh(bool launch) {
   int32_t now = now_ms();
   int span = MAX_FILLER - MIN_FILLER + 1;   // 5, so stepping by 2 gives each ring a different distance
   int extra = rand() % span, first_down = -1, nth = 0;
+  uint16_t spin_ms = 0;   // longest turn, so the mechanical sound lasts exactly as long
   for (int c = 0; c < COLS; c++) {
     if (!turns[c]) continue;
     bool down = rand() % 2;
@@ -327,14 +346,25 @@ static void refresh(bool launch) {
     // a ring that turns brings fresh random digits round with it
     char column[ROWS];
     for (int r = 0; r < ROWS; r++) column[r] = random_cell(r) ? '0' + rand() % 10 : next[r][c];
-    if (s_settings.animate) spin(c, column, down, MIN_FILLER + (extra + nth * 2) % span, now);
-    else s_rings[c].down = down;
+    if (s_settings.animate) {
+      spin(c, column, down, MIN_FILLER + (extra + nth * 2) % span, now);
+      uint16_t dur = (uint16_t)((s_rings[c].len - ROWS) * STEPS_PER_ROW * STEP_MS);
+      if (dur > spin_ms) spin_ms = dur;
+    } else s_rings[c].down = down;
     for (int r = 0; r < ROWS; r++) s_cur[r][c] = column[r];
     nth++;
   }
   layer_mark_dirty(s_canvas);
   if (turning && s_settings.animate && !s_frame_timer) {
     s_frame_timer = app_timer_register(FRAME_MS, frame_tick, NULL);
+  }
+  // Sound follows the animation: the rolling / gear tracks run for the longest turn,
+  // and frame_tick adds the locking click once the last ring stops. Quiet Time wins.
+  s_sfx_playing = false;
+  if (turning && s_settings.animate && s_settings.sfx_enabled &&
+      s_settings.sfx_volume > 0 && !quiet_time_is_active()) {
+    sfx_play_spin(spin_ms, s_settings.sfx_volume);
+    s_sfx_playing = true;
   }
 }
 
@@ -515,12 +545,14 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   changed |= read_setting(iter, MESSAGE_KEY_ANIMATE, &s_settings.animate, 2);
   changed |= read_setting(iter, MESSAGE_KEY_DAY_FIRST, &s_settings.day_first, 2);
   changed |= read_setting(iter, MESSAGE_KEY_BT_ALERT, &s_settings.bt_alert, 2);
+  changed |= read_setting(iter, MESSAGE_KEY_SFX_ENABLED, &s_settings.sfx_enabled, 2);
+  changed |= read_setting(iter, MESSAGE_KEY_SFX_VOLUME, &s_settings.sfx_volume, 101);
   Tuple *accent = dict_find(iter, MESSAGE_KEY_ACCENT);
   if (accent) {
     s_settings.accent = GColorFromHEX(accent->value->int32).argb;
     changed = true;
   }
-  if (changed) persist_write_data(PERSIST_SETTINGS, &s_settings, sizeof(s_settings));
+  if (changed) persist_write_data(PERSIST_SETTINGS_V2, &s_settings, sizeof(s_settings));
 
   Tuple *temp = dict_find(iter, MESSAGE_KEY_TEMPERATURE);
   if (temp) {
@@ -548,11 +580,13 @@ static void window_load(Window *window) {
 static void window_unload(Window *window) {
   if (s_frame_timer) app_timer_cancel(s_frame_timer);
   s_frame_timer = NULL;
+  s_sfx_playing = false;
+  sfx_stop();
   layer_destroy(s_canvas);
   s_canvas = NULL;
 }
 
-static void init(void) {
+static void load_settings(void) {
   s_settings = (Settings){
     .rows = { ROW_RANDOM, ROW_DAY, 0, ROW_BATTERY_TEMP, ROW_RANDOM },
     .style = STYLE_NONE,
@@ -560,9 +594,29 @@ static void init(void) {
     .day_first = 0,
     .bt_alert = 1,
     .accent = GColorRedARGB8,
+    .sfx_enabled = 1,
+    .sfx_volume = 20,
   };
   Settings saved;
-  if (persist_read_data(PERSIST_SETTINGS, &saved, sizeof(saved)) == (int)sizeof(saved)) s_settings = saved;
+  if (persist_read_data(PERSIST_SETTINGS_V2, &saved, sizeof(saved)) == (int)sizeof(saved)) {
+    s_settings = saved;
+    return;
+  }
+  // Key 5 holds the layout without sound options; lift its values into the new one.
+  SettingsV1 old;
+  if (persist_read_data(PERSIST_SETTINGS, &old, sizeof(old)) == (int)sizeof(old)) {
+    memcpy(s_settings.rows, old.rows, sizeof(old.rows));
+    s_settings.style = old.style;
+    s_settings.animate = old.animate;
+    s_settings.day_first = old.day_first;
+    s_settings.bt_alert = old.bt_alert;
+    s_settings.accent = old.accent;
+    persist_write_data(PERSIST_SETTINGS_V2, &s_settings, sizeof(s_settings));
+  }
+}
+
+static void init(void) {
+  load_settings();
   if (persist_exists(PERSIST_STAMP)) {
     s_temp = persist_read_int(PERSIST_TEMP);
     s_temp_stamp = persist_read_int(PERSIST_STAMP);
@@ -572,6 +626,7 @@ static void init(void) {
   srand(s_epoch);
   s_battery = battery_state_service_peek();
   s_connected = connection_service_peek_pebble_app_connection();
+  sfx_init();
 
   s_window = window_create();
   window_set_background_color(s_window, GColorBlack);
@@ -597,6 +652,7 @@ static void deinit(void) {
 #endif
   connection_service_unsubscribe();
   window_destroy(s_window);
+  sfx_deinit();
 }
 
 int main(void) {
