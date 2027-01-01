@@ -43,6 +43,13 @@ module.exports = [
         ]
       },
       { type: 'color', messageKey: 'ACCENT', label: 'Highlight colour', defaultValue: 'FF0000', sunlight: true, capabilities: ['COLOR'] },
+      {
+        type: 'toggle',
+        messageKey: 'BACKDROP',
+        label: 'Industrial column backdrop',
+        description: 'A brushed metal plate with four recessed vertical tread tracks behind the digits: machined rails, punched sprocket holes, roller seams and rivets. Switch off for the original plain black face.',
+        defaultValue: true
+      },
       { type: 'toggle', messageKey: 'ANIMATE', label: 'Spin columns when they change', defaultValue: true },
       {
         type: 'toggle',

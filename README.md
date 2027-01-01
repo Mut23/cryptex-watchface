@@ -13,6 +13,12 @@ are random digits. Each column spins like a ring, neighbouring columns in opposi
   black-and-white watches).
 - **Look:** the time row can be left plain or marked with a solid bar or an outline in a colour
   of your choice. The spinning animation can be switched off.
+- **Industrial backdrop:** a brushed metal chassis with four recessed vertical tread tracks, one
+  under each column of digits. Each track has machined left/right rails, punched sprocket holes
+  at a fixed pitch, roller seams at the row boundaries and rivets at the ends, so the columns
+  read as moving belts rather than floating digits. On black-and-white watches the rails and
+  texture are dithered instead of coloured. Toggle "Industrial column backdrop" in the settings
+  page to return to the original plain black face.
 - **Mechanical sound:** on watches with a speaker (Pebble Time 2 / Pebble 2 Duo, PebbleOS 4.9+),
   a spin is accompanied by a rolling belt loop, an escapement gear loop and a crisp locking click,
   mixed through the Speaker API for exactly as long as the rings turn. The settings page has an
@@ -42,7 +48,9 @@ Pebble Time Kickstarter. The code and glyphs here are written from scratch.
 The mechanical sound design follows [Logograph](https://github.com/ping840907/Logograph) by
 Sloth8497 (MIT): the PCM clips in `resources/data/` come from `tools/generate_audio.py`, with its
 frequency-band separation, coprime loop lengths and peak-headroom budget, and are played back
-through the Pebble Speaker API.
+through the Pebble Speaker API. The industrial backdrop takes the same project's brushed chassis,
+recessed vertical tread tracks, punched sprocket holes, machined rails and rivets as its design
+reference; the drawing code here is written from scratch for this watchface.
 
 ## Licence
 

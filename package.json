@@ -43,7 +43,8 @@
       "SFX_VOLUME",
       "SFX_MODE",
       "SFX_START_HOUR",
-      "SFX_END_HOUR"
+      "SFX_END_HOUR",
+      "BACKDROP"
     ],
     "resources": {
       "media": [

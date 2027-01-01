@@ -20,10 +20,12 @@ enum { STYLE_NONE, STYLE_BAR, STYLE_FRAME, STYLE_COUNT };
 // When the mechanical sound is allowed to play. The sound switch itself turns it off entirely.
 enum { SFX_MODE_MINUTE, SFX_MODE_HOUR, SFX_MODE_SCHEDULE, SFX_MODE_COUNT };
 // Key 1 held an earlier settings layout; keys 2 and 3 are the temperature and its time.
-// Key 5 had no sound options, key 6 added the on/off switch and volume, key 7 adds the conditions.
+// Key 5 had no sound options, key 6 added the on/off switch and volume, key 7 the conditions,
+// and key 8 the industrial column backdrop.
 enum {
   PERSIST_TEMP = 2, PERSIST_STAMP = 3,
-  PERSIST_SETTINGS = 5, PERSIST_SETTINGS_V2 = 6, PERSIST_SETTINGS_V3 = 7
+  PERSIST_SETTINGS = 5, PERSIST_SETTINGS_V2 = 6, PERSIST_SETTINGS_V3 = 7,
+  PERSIST_SETTINGS_V4 = 8
 };
 
 typedef struct {
@@ -37,6 +39,7 @@ typedef struct {
   uint8_t sfx_volume;   // 0..100, speaker platforms only
   uint8_t sfx_mode;     // SFX_MODE_*: every spin, on the hour, or within a range of hours
   uint8_t sfx_start_hour, sfx_end_hour;   // inclusive, for SFX_MODE_SCHEDULE
+  uint8_t backdrop;     // machined vertical tracks behind the digits
 } Settings;
 
 // The layouts stored under earlier persist keys, kept so saved choices survive an upgrade.
@@ -49,6 +52,12 @@ typedef struct {
   uint8_t rows[ROWS];
   uint8_t style, animate, day_first, bt_alert, accent, sfx_enabled, sfx_volume;
 } SettingsV2;
+
+typedef struct {
+  uint8_t rows[ROWS];
+  uint8_t style, animate, day_first, bt_alert, accent, sfx_enabled, sfx_volume,
+          sfx_mode, sfx_start_hour, sfx_end_hour;
+} SettingsV3;
 
 // Each column is a ring of glyphs that spins as one piece. Rings that turn start together,
 // each in a direction and for a distance picked at random, so they stop one after another.
@@ -440,6 +449,77 @@ static GColor cell_ink(int r, int c, GColor accent) {
   return GColorWhite;
 }
 
+// ------------------------------------------------ industrial column backdrop --
+
+// Following Logograph's mechanical chassis: a brushed metal plate with four recessed
+// vertical tread tracks, one under each column of digits. The floor of each track is a
+// black slot, its edges are machined metal, and sprocket holes, roller seams and rivets
+// mark it as machinery rather than a flat background. The base is drawn before the time
+// highlight (so a solid bar still shows), the fine detail after it (so the rails run
+// unbroken through the time row).
+static void backdrop_base(GContext *ctx, int w, int h, int x0, int col_w) {
+  GColor chassis = PBL_IF_COLOR_ELSE(GColorDarkGray, GColorBlack);
+  GColor grain = PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite);
+  int slot_w = col_w - 4;
+
+  graphics_context_set_fill_color(ctx, chassis);
+  graphics_fill_rect(ctx, GRect(0, 0, w, h), 0, GCornerNone);
+
+  // Sparse diagonal brushing marks, like Logograph's brushed chassis background.
+  graphics_context_set_fill_color(ctx, grain);
+  for (int py = 3; py < h - 3; py += 8) {
+    int drift = (py / 8) & 7;
+    for (int px = 2 + drift; px < w - 2; px += 20) {
+      graphics_fill_rect(ctx, GRect(px, py, 2, 1), 0, GCornerNone);
+    }
+  }
+
+  // Each column sits in a black recessed slot cut into the plate.
+  graphics_context_set_fill_color(ctx, GColorBlack);
+  for (int c = 0; c < COLS; c++) {
+    int sx = x0 + c * col_w - col_w / 4 + 2;
+    graphics_fill_rect(ctx, GRect(sx, 0, slot_w, h), 0, GCornerNone);
+  }
+}
+
+static void backdrop_detail(GContext *ctx, int h, int x0, int col_w, int y0, int row_h) {
+  GColor hi = PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite);
+  GColor seam = PBL_IF_COLOR_ELSE(GColorDarkGray, GColorWhite);
+  int slot_w = col_w - 4;
+
+  for (int c = 0; c < COLS; c++) {
+    int sx = x0 + c * col_w - col_w / 4 + 2;
+    // Machined edges: a bright left rail and a dark right one give the slot its depth.
+    graphics_context_set_fill_color(ctx, hi);
+    graphics_fill_rect(ctx, GRect(sx - 1, 0, 1, h), 0, GCornerNone);
+    graphics_context_set_fill_color(ctx, GColorBlack);
+    graphics_fill_rect(ctx, GRect(sx + slot_w, 0, 1, h), 0, GCornerNone);
+#if defined(PBL_COLOR)
+    // Inner bevel between the bright rail and the dark floor.
+    graphics_context_set_fill_color(ctx, GColorDarkGray);
+    graphics_fill_rect(ctx, GRect(sx, 0, 1, h), 0, GCornerNone);
+    graphics_fill_rect(ctx, GRect(sx + slot_w - 1, 0, 1, h), 0, GCornerNone);
+#endif
+    // Punched sprocket holes break the rails at a fixed pitch, as on a tread belt.
+    for (int py = 4; py < h - 4; py += 8) {
+      graphics_fill_rect(ctx, GRect(sx - 1, py, 2, 2), 0, GCornerNone);
+      graphics_fill_rect(ctx, GRect(sx + slot_w - 1, py, 2, 2), 0, GCornerNone);
+    }
+    // Roller seams where one row of the belt ends and the next begins.
+    graphics_context_set_fill_color(ctx, seam);
+    for (int r = 0; r <= ROWS; r++) {
+      int y = y0 + r * row_h;
+      if (y >= 0 && y < h) graphics_fill_rect(ctx, GRect(sx, y, slot_w, 1), 0, GCornerNone);
+    }
+    // Rivets fixing the rail to the chassis at both ends.
+    graphics_context_set_fill_color(ctx, GColorWhite);
+    graphics_fill_rect(ctx, GRect(sx - 1, 2, 2, 2), 0, GCornerNone);
+    graphics_fill_rect(ctx, GRect(sx + slot_w - 1, 2, 2, 2), 0, GCornerNone);
+    graphics_fill_rect(ctx, GRect(sx - 1, h - 4, 2, 2), 0, GCornerNone);
+    graphics_fill_rect(ctx, GRect(sx + slot_w - 1, h - 4, 2, 2), 0, GCornerNone);
+  }
+}
+
 static void canvas_update(Layer *layer, GContext *ctx) {
   // Lay out within whatever Timeline Quick View leaves visible.
   GRect b = layer_get_unobstructed_bounds(layer);
@@ -460,10 +540,12 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   bool bar = s_settings.style == STYLE_BAR, frame = s_settings.style == STYLE_FRAME;
   int time_top = y0 + TIME_ROW * row_h;
 
+  if (s_settings.backdrop) backdrop_base(ctx, w, h, x0, col_w);
   if (bar) {
     graphics_context_set_fill_color(ctx, accent);
     graphics_fill_rect(ctx, GRect(0, time_top, w, row_h), 0, GCornerNone);
   }
+  if (s_settings.backdrop) backdrop_detail(ctx, h, x0, col_w, y0, row_h);
 
   int32_t now = now_ms();
   for (int c = 0; c < COLS; c++) {
@@ -578,12 +660,13 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   changed |= read_setting(iter, MESSAGE_KEY_SFX_MODE, &s_settings.sfx_mode, SFX_MODE_COUNT);
   changed |= read_setting(iter, MESSAGE_KEY_SFX_START_HOUR, &s_settings.sfx_start_hour, 24);
   changed |= read_setting(iter, MESSAGE_KEY_SFX_END_HOUR, &s_settings.sfx_end_hour, 24);
+  changed |= read_setting(iter, MESSAGE_KEY_BACKDROP, &s_settings.backdrop, 2);
   Tuple *accent = dict_find(iter, MESSAGE_KEY_ACCENT);
   if (accent) {
     s_settings.accent = GColorFromHEX(accent->value->int32).argb;
     changed = true;
   }
-  if (changed) persist_write_data(PERSIST_SETTINGS_V3, &s_settings, sizeof(s_settings));
+  if (changed) persist_write_data(PERSIST_SETTINGS_V4, &s_settings, sizeof(s_settings));
 
   Tuple *temp = dict_find(iter, MESSAGE_KEY_TEMPERATURE);
   if (temp) {
@@ -630,24 +713,31 @@ static void load_settings(void) {
     .sfx_mode = SFX_MODE_MINUTE,
     .sfx_start_hour = 9,
     .sfx_end_hour = 18,
+    .backdrop = 1,
   };
   Settings saved;
-  if (persist_read_data(PERSIST_SETTINGS_V3, &saved, sizeof(saved)) == (int)sizeof(saved)) {
+  if (persist_read_data(PERSIST_SETTINGS_V4, &saved, sizeof(saved)) == (int)sizeof(saved)) {
     s_settings = saved;
     return;
   }
   // Older layouts are prefixes of the current one: copy what they hold and keep the new
-  // condition defaults, then write the upgraded record under the newest key.
+  // defaults, then write the upgraded record under the newest key.
+  SettingsV3 v3;
+  if (persist_read_data(PERSIST_SETTINGS_V3, &v3, sizeof(v3)) == (int)sizeof(v3)) {
+    memcpy(&s_settings, &v3, sizeof(v3));
+    persist_write_data(PERSIST_SETTINGS_V4, &s_settings, sizeof(s_settings));
+    return;
+  }
   SettingsV2 v2;
   if (persist_read_data(PERSIST_SETTINGS_V2, &v2, sizeof(v2)) == (int)sizeof(v2)) {
     memcpy(&s_settings, &v2, sizeof(v2));
-    persist_write_data(PERSIST_SETTINGS_V3, &s_settings, sizeof(s_settings));
+    persist_write_data(PERSIST_SETTINGS_V4, &s_settings, sizeof(s_settings));
     return;
   }
   SettingsV1 old;
   if (persist_read_data(PERSIST_SETTINGS, &old, sizeof(old)) == (int)sizeof(old)) {
     memcpy(&s_settings, &old, sizeof(old));
-    persist_write_data(PERSIST_SETTINGS_V3, &s_settings, sizeof(s_settings));
+    persist_write_data(PERSIST_SETTINGS_V4, &s_settings, sizeof(s_settings));
   }
 }
 
