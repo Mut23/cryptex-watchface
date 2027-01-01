@@ -21,6 +21,13 @@ are random digits. Each column spins like a ring, neighbouring columns in opposi
   dithered vertical grain; on black-and-white watches the rails and texture are dithered
   throughout. Toggle "Industrial column backdrop" in the settings page to return to the
   original plain black face.
+- **Etched digits:** on colour watches the numerals can be drawn as inlays cut into the plate
+  instead of flat printed blocks: a dark upper-left wall, a lit lower-right lip and faint
+  tooling marks inside the coloured inlay, so they read as etched machinery. The existing colour
+  coding (white digits, yellow/orange battery, accent time row) is unchanged, and spinning,
+  clipping and Quiet Time logic are untouched. "Etched-in digits" in the settings page turns the
+  effect off; it only applies while the industrial backdrop is on. Black-and-white watches have
+  no grey levels for a bevel and keep their original flat glyphs.
 - **Mechanical sound:** on watches with a speaker (Pebble Time 2 / Pebble 2 Duo, PebbleOS 4.9+),
   a spin is accompanied by a rolling belt loop, an escapement gear loop and a crisp locking click,
   mixed through the Speaker API for exactly as long as the rings turn. The settings page has an

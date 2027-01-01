@@ -50,6 +50,13 @@ module.exports = [
         description: 'A single brushed metal plate with four vertical tread tracks marked by machined rails, punched sprocket holes, roller seams and rivets. Digits sit directly on the plate, with no black tiles or backplates behind them. Switch off for the original plain black face.',
         defaultValue: true
       },
+      {
+        type: 'toggle',
+        messageKey: 'ETCHED',
+        label: 'Etched-in digits',
+        description: 'Instead of flat printed digits, each numeral is cut into the metal plate: a dark upper-left wall, a lit lower-right lip, faint tooling marks in the inlay. Colours (including the yellow battery digits) stay the same. Only applies while the industrial backdrop is on.',
+        defaultValue: true
+      },
       { type: 'toggle', messageKey: 'ANIMATE', label: 'Spin columns when they change', defaultValue: true },
       {
         type: 'toggle',

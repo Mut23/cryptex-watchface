@@ -1,6 +1,7 @@
-// Keep the sound settings in step with the watch's capabilities and with each other:
+// Keep the dependent settings in step with the watch's capabilities and with each other:
 // no speaker or no animation -> no sound options; sound off -> no conditions;
-// only the scheduled mode -> show the hour range. Follows Logograph's settings logic.
+// only the scheduled mode -> show the hour range; backdrop off -> no etched digits.
+// Follows Logograph's settings logic.
 module.exports = function () {
   var clayConfig = this;
 
@@ -13,6 +14,8 @@ module.exports = function () {
     var start = clayConfig.getItemByMessageKey('SFX_START_HOUR');
     var end = clayConfig.getItemByMessageKey('SFX_END_HOUR');
     var volume = clayConfig.getItemByMessageKey('SFX_VOLUME');
+    var backdrop = clayConfig.getItemByMessageKey('BACKDROP');
+    var etched = clayConfig.getItemByMessageKey('ETCHED');
 
     function value(item) {
       var v = item ? item.get() : null;
@@ -31,7 +34,9 @@ module.exports = function () {
       var soundOn = sound ? !!sound.get() : true;
       var withSound = hasSpeaker && animateOn && soundOn;
       var scheduled = withSound && parseInt(value(mode), 10) === 2;
+      var backdropOn = backdrop ? !!backdrop.get() : true;
 
+      show(etched, backdropOn);
       show(sound, hasSpeaker && animateOn);
       show(mode, withSound);
       show(volume, withSound);
@@ -39,7 +44,7 @@ module.exports = function () {
       show(end, scheduled);
     }
 
-    [animate, sound, mode].forEach(function (item) {
+    [animate, sound, mode, backdrop].forEach(function (item) {
       if (item) item.on('change', sync);
     });
     sync();
