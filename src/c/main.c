@@ -21,11 +21,11 @@ enum { STYLE_NONE, STYLE_BAR, STYLE_FRAME, STYLE_COUNT };
 enum { SFX_MODE_MINUTE, SFX_MODE_HOUR, SFX_MODE_SCHEDULE, SFX_MODE_COUNT };
 // Key 1 held an earlier settings layout; keys 2 and 3 are the temperature and its time.
 // Key 5 had no sound options, key 6 added the on/off switch and volume, key 7 the conditions,
-// key 8 the industrial column backdrop, and key 9 the etched numerals.
+// key 8 the industrial column backdrop, key 9 the etched numerals, and key 10 the inlay shade.
 enum {
   PERSIST_TEMP = 2, PERSIST_STAMP = 3,
   PERSIST_SETTINGS = 5, PERSIST_SETTINGS_V2 = 6, PERSIST_SETTINGS_V3 = 7,
-  PERSIST_SETTINGS_V4 = 8, PERSIST_SETTINGS_V5 = 9
+  PERSIST_SETTINGS_V4 = 8, PERSIST_SETTINGS_V5 = 9, PERSIST_SETTINGS_V6 = 10
 };
 
 typedef struct {
@@ -41,6 +41,7 @@ typedef struct {
   uint8_t sfx_start_hour, sfx_end_hour;   // inclusive, for SFX_MODE_SCHEDULE
   uint8_t backdrop;     // machined vertical tracks behind the digits
   uint8_t etched;       // digits cut into the plate rather than printed on it
+  uint8_t etch_shade;   // 1 = inlay one step darker on the 2-bit-per-channel palette
 } Settings;
 
 // The layouts stored under earlier persist keys, kept so saved choices survive an upgrade.
@@ -65,6 +66,12 @@ typedef struct {
   uint8_t style, animate, day_first, bt_alert, accent, sfx_enabled, sfx_volume,
           sfx_mode, sfx_start_hour, sfx_end_hour, backdrop;
 } SettingsV4;
+
+typedef struct {
+  uint8_t rows[ROWS];
+  uint8_t style, animate, day_first, bt_alert, accent, sfx_enabled, sfx_volume,
+          sfx_mode, sfx_start_hour, sfx_end_hour, backdrop, etched;
+} SettingsV5;
 
 // Each column is a ring of glyphs that spins as one piece. Rings that turn start together,
 // each in a direction and for a distance picked at random, so they stop one after another.
@@ -183,13 +190,24 @@ static void draw_glyph(GContext *ctx, char ch, int x, int y, int w, int h, int c
 }
 
 #if defined(PBL_COLOR)
+// One step darker on Pebble's 0b11RRGGBB palette: drop each 2-bit channel by one, clamping at
+// zero, so white -> light grey, light grey -> dark grey, and yellow/orange keep their hue while
+// losing one step of brightness. Used to sink the inlay deeper into the plate.
+static GColor etched_ink(GColor ink) {
+  int r = (ink.argb >> 4) & 3, g = (ink.argb >> 2) & 3, b = ink.argb & 3;
+  if (r > 0) r--;
+  if (g > 0) g--;
+  if (b > 0) b--;
+  return (GColor){ .argb = (uint8_t)(0b11000000 | (r << 4) | (g << 2) | b) };
+}
+
 // Etched / inlaid numerals to match the machined plate. Light falls from the top-left, so the
 // upper-left wall of the cut is in shadow (a dark copy shifted up-left) and the lower-right lip
 // catches the light (a bright copy shifted down-right); the coloured inlay is drawn last over
 // both. Thin tool marks across the floor stop the inlay reading as a flat printed sticker.
 // Only the colour platforms have the greys needed for the bevel.
 static void draw_glyph_etched(GContext *ctx, char ch, int x, int y, int w, int h,
-                              int clip_top, int clip_bot, GColor ink) {
+                              int clip_top, int clip_bot, GColor ink, bool shade) {
   const uint8_t *glyph = glyph_for(ch);
   if (!glyph) return;
 
@@ -197,7 +215,7 @@ static void draw_glyph_etched(GContext *ctx, char ch, int x, int y, int w, int h
   draw_glyph(ctx, ch, x - 1, y - 1, w, h, clip_top, clip_bot);
   graphics_context_set_fill_color(ctx, GColorLightGray);
   draw_glyph(ctx, ch, x + 1, y + 1, w, h, clip_top, clip_bot);
-  graphics_context_set_fill_color(ctx, ink);
+  graphics_context_set_fill_color(ctx, shade ? etched_ink(ink) : ink);
   draw_glyph(ctx, ch, x, y, w, h, clip_top, clip_bot);
 
   // Machining striations inside the engraving, one thin dark line every third glyph row.
@@ -650,7 +668,8 @@ static void canvas_update(Layer *layer, GContext *ctx) {
         int gy = strip_top + i * row_h + pad;
         if (gy >= band_bot || gy + glyph_h <= band_top) continue;
 #if defined(PBL_COLOR)
-        if (etched) draw_glyph_etched(ctx, strip[i], x, gy, glyph_w, glyph_h, band_top, band_bot, ink);
+        if (etched) draw_glyph_etched(ctx, strip[i], x, gy, glyph_w, glyph_h, band_top, band_bot, ink,
+                                      s_settings.etch_shade);
         else draw_glyph(ctx, strip[i], x, gy, glyph_w, glyph_h, band_top, band_bot);
 #else
         draw_glyph(ctx, strip[i], x, gy, glyph_w, glyph_h, band_top, band_bot);
@@ -742,12 +761,13 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   changed |= read_setting(iter, MESSAGE_KEY_SFX_END_HOUR, &s_settings.sfx_end_hour, 24);
   changed |= read_setting(iter, MESSAGE_KEY_BACKDROP, &s_settings.backdrop, 2);
   changed |= read_setting(iter, MESSAGE_KEY_ETCHED, &s_settings.etched, 2);
+  changed |= read_setting(iter, MESSAGE_KEY_ETCH_SHADE, &s_settings.etch_shade, 2);
   Tuple *accent = dict_find(iter, MESSAGE_KEY_ACCENT);
   if (accent) {
     s_settings.accent = GColorFromHEX(accent->value->int32).argb;
     changed = true;
   }
-  if (changed) persist_write_data(PERSIST_SETTINGS_V5, &s_settings, sizeof(s_settings));
+  if (changed) persist_write_data(PERSIST_SETTINGS_V6, &s_settings, sizeof(s_settings));
 
   Tuple *temp = dict_find(iter, MESSAGE_KEY_TEMPERATURE);
   if (temp) {
@@ -796,36 +816,43 @@ static void load_settings(void) {
     .sfx_end_hour = 18,
     .backdrop = 1,
     .etched = 1,
+    .etch_shade = 1,
   };
   Settings saved;
-  if (persist_read_data(PERSIST_SETTINGS_V5, &saved, sizeof(saved)) == (int)sizeof(saved)) {
+  if (persist_read_data(PERSIST_SETTINGS_V6, &saved, sizeof(saved)) == (int)sizeof(saved)) {
     s_settings = saved;
     return;
   }
   // Older layouts are prefixes of the current one: copy what they hold and keep the new
   // defaults, then write the upgraded record under the newest key.
+  SettingsV5 v5;
+  if (persist_read_data(PERSIST_SETTINGS_V5, &v5, sizeof(v5)) == (int)sizeof(v5)) {
+    memcpy(&s_settings, &v5, sizeof(v5));
+    persist_write_data(PERSIST_SETTINGS_V6, &s_settings, sizeof(s_settings));
+    return;
+  }
   SettingsV4 v4;
   if (persist_read_data(PERSIST_SETTINGS_V4, &v4, sizeof(v4)) == (int)sizeof(v4)) {
     memcpy(&s_settings, &v4, sizeof(v4));
-    persist_write_data(PERSIST_SETTINGS_V5, &s_settings, sizeof(s_settings));
+    persist_write_data(PERSIST_SETTINGS_V6, &s_settings, sizeof(s_settings));
     return;
   }
   SettingsV3 v3;
   if (persist_read_data(PERSIST_SETTINGS_V3, &v3, sizeof(v3)) == (int)sizeof(v3)) {
     memcpy(&s_settings, &v3, sizeof(v3));
-    persist_write_data(PERSIST_SETTINGS_V5, &s_settings, sizeof(s_settings));
+    persist_write_data(PERSIST_SETTINGS_V6, &s_settings, sizeof(s_settings));
     return;
   }
   SettingsV2 v2;
   if (persist_read_data(PERSIST_SETTINGS_V2, &v2, sizeof(v2)) == (int)sizeof(v2)) {
     memcpy(&s_settings, &v2, sizeof(v2));
-    persist_write_data(PERSIST_SETTINGS_V5, &s_settings, sizeof(s_settings));
+    persist_write_data(PERSIST_SETTINGS_V6, &s_settings, sizeof(s_settings));
     return;
   }
   SettingsV1 old;
   if (persist_read_data(PERSIST_SETTINGS, &old, sizeof(old)) == (int)sizeof(old)) {
     memcpy(&s_settings, &old, sizeof(old));
-    persist_write_data(PERSIST_SETTINGS_V5, &s_settings, sizeof(s_settings));
+    persist_write_data(PERSIST_SETTINGS_V6, &s_settings, sizeof(s_settings));
   }
 }
 

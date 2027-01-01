@@ -45,7 +45,8 @@
       "SFX_START_HOUR",
       "SFX_END_HOUR",
       "BACKDROP",
-      "ETCHED"
+      "ETCHED",
+      "ETCH_SHADE"
     ],
     "resources": {
       "media": [
