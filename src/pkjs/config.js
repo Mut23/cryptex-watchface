@@ -10,6 +10,12 @@ var ROW_OPTIONS = [
   { label: 'Blank', value: '6' }
 ];
 
+var HOUR_OPTIONS = [];
+for (var h = 0; h < 24; h++) {
+  var hh = h < 10 ? '0' + h : '' + h;
+  HOUR_OPTIONS.push({ label: hh + ':00', value: '' + h });
+}
+
 module.exports = [
   { type: 'heading', defaultValue: 'Cryptex' },
   {
@@ -42,8 +48,34 @@ module.exports = [
         type: 'toggle',
         messageKey: 'SFX_ENABLED',
         label: 'Mechanical sound when spinning',
-        description: 'Rolling, gears and a locking click, synchronised to the spin. Needs a watch with a speaker (Time 2 / Pebble 2 Duo) and is silent during Quiet Time.',
+        description: 'Rolling, gears and a locking click, synchronised to the spin. Needs a watch with a speaker (Time 2 / Pebble 2 Duo). Switch it off to be completely silent.',
         defaultValue: true
+      },
+      {
+        type: 'select',
+        messageKey: 'SFX_MODE',
+        label: 'When to play the sound',
+        defaultValue: '0',
+        options: [
+          { label: 'Every spin (every minute)', value: '0' },
+          { label: 'On the hour only', value: '1' },
+          { label: 'Only during these hours', value: '2' }
+        ]
+      },
+      {
+        type: 'select',
+        messageKey: 'SFX_START_HOUR',
+        label: 'From (hour)',
+        defaultValue: '9',
+        options: HOUR_OPTIONS
+      },
+      {
+        type: 'select',
+        messageKey: 'SFX_END_HOUR',
+        label: 'To (hour, inclusive)',
+        defaultValue: '18',
+        options: HOUR_OPTIONS,
+        description: 'A range that runs past midnight (e.g. 22 to 06) is allowed.'
       },
       {
         type: 'slider',

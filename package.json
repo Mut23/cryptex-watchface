@@ -40,7 +40,10 @@
       "BT_ALERT",
       "ACCENT",
       "SFX_ENABLED",
-      "SFX_VOLUME"
+      "SFX_VOLUME",
+      "SFX_MODE",
+      "SFX_START_HOUR",
+      "SFX_END_HOUR"
     ],
     "resources": {
       "media": [

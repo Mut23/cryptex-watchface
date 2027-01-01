@@ -17,9 +17,14 @@ enum {
   ROW_KIND_COUNT
 };
 enum { STYLE_NONE, STYLE_BAR, STYLE_FRAME, STYLE_COUNT };
+// When the mechanical sound is allowed to play. The sound switch itself turns it off entirely.
+enum { SFX_MODE_MINUTE, SFX_MODE_HOUR, SFX_MODE_SCHEDULE, SFX_MODE_COUNT };
 // Key 1 held an earlier settings layout; keys 2 and 3 are the temperature and its time.
-// Key 5 is the settings layout without the sound options; key 6 is the current one.
-enum { PERSIST_TEMP = 2, PERSIST_STAMP = 3, PERSIST_SETTINGS = 5, PERSIST_SETTINGS_V2 = 6 };
+// Key 5 had no sound options, key 6 added the on/off switch and volume, key 7 adds the conditions.
+enum {
+  PERSIST_TEMP = 2, PERSIST_STAMP = 3,
+  PERSIST_SETTINGS = 5, PERSIST_SETTINGS_V2 = 6, PERSIST_SETTINGS_V3 = 7
+};
 
 typedef struct {
   uint8_t rows[ROWS];   // what each row shows (only the rows either side of the time are used)
@@ -28,15 +33,22 @@ typedef struct {
   uint8_t day_first;    // 27 11 rather than 11 27
   uint8_t bt_alert;
   uint8_t accent;       // GColor8 argb
-  uint8_t sfx_enabled;  // mechanical sound while the rings spin
+  uint8_t sfx_enabled;  // master switch: off means completely silent
   uint8_t sfx_volume;   // 0..100, speaker platforms only
+  uint8_t sfx_mode;     // SFX_MODE_*: every spin, on the hour, or within a range of hours
+  uint8_t sfx_start_hour, sfx_end_hour;   // inclusive, for SFX_MODE_SCHEDULE
 } Settings;
 
-// The layout stored under PERSIST_SETTINGS before sound options were added.
+// The layouts stored under earlier persist keys, kept so saved choices survive an upgrade.
 typedef struct {
   uint8_t rows[ROWS];
   uint8_t style, animate, day_first, bt_alert, accent;
 } SettingsV1;
+
+typedef struct {
+  uint8_t rows[ROWS];
+  uint8_t style, animate, day_first, bt_alert, accent, sfx_enabled, sfx_volume;
+} SettingsV2;
 
 // Each column is a ring of glyphs that spins as one piece. Rings that turn start together,
 // each in a direction and for a distance picked at random, so they stop one after another.
@@ -312,6 +324,22 @@ static void spin(int c, const char *next, bool down, int filler, int32_t start) 
   ring->spinning = true;
 }
 
+// Whether the mechanical sound may play for a spin happening at time t. The master switch,
+// the volume, Quiet Time and the chosen condition all have a say.
+static bool sound_allowed(const struct tm *t) {
+  if (!s_settings.sfx_enabled || s_settings.sfx_volume == 0 || quiet_time_is_active()) return false;
+  switch (s_settings.sfx_mode) {
+    case SFX_MODE_HOUR:   // only the spin at the top of the hour
+      return t->tm_min == 0;
+    case SFX_MODE_SCHEDULE: {   // an inclusive hour range, allowed to wrap past midnight
+      int h = t->tm_hour, a = s_settings.sfx_start_hour, b = s_settings.sfx_end_hour;
+      return a <= b ? (h >= a && h <= b) : (h >= a || h <= b);
+    }
+    default:   // SFX_MODE_MINUTE: every spin, which is once a minute
+      return true;
+  }
+}
+
 // Works out what every cell should show now and spins the rings where something changed.
 static void refresh(bool launch) {
   time_t t_now = time(NULL);
@@ -359,10 +387,10 @@ static void refresh(bool launch) {
     s_frame_timer = app_timer_register(FRAME_MS, frame_tick, NULL);
   }
   // Sound follows the animation: the rolling / gear tracks run for the longest turn,
-  // and frame_tick adds the locking click once the last ring stops. Quiet Time wins.
+  // and frame_tick adds the locking click once the last ring stops. The chosen condition
+  // (every spin / on the hour / scheduled hours), the switch and Quiet Time all apply.
   s_sfx_playing = false;
-  if (turning && s_settings.animate && s_settings.sfx_enabled &&
-      s_settings.sfx_volume > 0 && !quiet_time_is_active()) {
+  if (turning && s_settings.animate && sound_allowed(t)) {
     sfx_play_spin(spin_ms, s_settings.sfx_volume);
     s_sfx_playing = true;
   }
@@ -547,12 +575,15 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   changed |= read_setting(iter, MESSAGE_KEY_BT_ALERT, &s_settings.bt_alert, 2);
   changed |= read_setting(iter, MESSAGE_KEY_SFX_ENABLED, &s_settings.sfx_enabled, 2);
   changed |= read_setting(iter, MESSAGE_KEY_SFX_VOLUME, &s_settings.sfx_volume, 101);
+  changed |= read_setting(iter, MESSAGE_KEY_SFX_MODE, &s_settings.sfx_mode, SFX_MODE_COUNT);
+  changed |= read_setting(iter, MESSAGE_KEY_SFX_START_HOUR, &s_settings.sfx_start_hour, 24);
+  changed |= read_setting(iter, MESSAGE_KEY_SFX_END_HOUR, &s_settings.sfx_end_hour, 24);
   Tuple *accent = dict_find(iter, MESSAGE_KEY_ACCENT);
   if (accent) {
     s_settings.accent = GColorFromHEX(accent->value->int32).argb;
     changed = true;
   }
-  if (changed) persist_write_data(PERSIST_SETTINGS_V2, &s_settings, sizeof(s_settings));
+  if (changed) persist_write_data(PERSIST_SETTINGS_V3, &s_settings, sizeof(s_settings));
 
   Tuple *temp = dict_find(iter, MESSAGE_KEY_TEMPERATURE);
   if (temp) {
@@ -596,22 +627,27 @@ static void load_settings(void) {
     .accent = GColorRedARGB8,
     .sfx_enabled = 1,
     .sfx_volume = 20,
+    .sfx_mode = SFX_MODE_MINUTE,
+    .sfx_start_hour = 9,
+    .sfx_end_hour = 18,
   };
   Settings saved;
-  if (persist_read_data(PERSIST_SETTINGS_V2, &saved, sizeof(saved)) == (int)sizeof(saved)) {
+  if (persist_read_data(PERSIST_SETTINGS_V3, &saved, sizeof(saved)) == (int)sizeof(saved)) {
     s_settings = saved;
     return;
   }
-  // Key 5 holds the layout without sound options; lift its values into the new one.
+  // Older layouts are prefixes of the current one: copy what they hold and keep the new
+  // condition defaults, then write the upgraded record under the newest key.
+  SettingsV2 v2;
+  if (persist_read_data(PERSIST_SETTINGS_V2, &v2, sizeof(v2)) == (int)sizeof(v2)) {
+    memcpy(&s_settings, &v2, sizeof(v2));
+    persist_write_data(PERSIST_SETTINGS_V3, &s_settings, sizeof(s_settings));
+    return;
+  }
   SettingsV1 old;
   if (persist_read_data(PERSIST_SETTINGS, &old, sizeof(old)) == (int)sizeof(old)) {
-    memcpy(s_settings.rows, old.rows, sizeof(old.rows));
-    s_settings.style = old.style;
-    s_settings.animate = old.animate;
-    s_settings.day_first = old.day_first;
-    s_settings.bt_alert = old.bt_alert;
-    s_settings.accent = old.accent;
-    persist_write_data(PERSIST_SETTINGS_V2, &s_settings, sizeof(s_settings));
+    memcpy(&s_settings, &old, sizeof(old));
+    persist_write_data(PERSIST_SETTINGS_V3, &s_settings, sizeof(s_settings));
   }
 }
 

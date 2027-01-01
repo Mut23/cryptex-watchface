@@ -1,5 +1,6 @@
-// Hide the sound options on watches without a speaker, and keep the volume
-// slider tied to the animation and sound switches (as in Logograph's settings).
+// Keep the sound settings in step with the watch's capabilities and with each other:
+// no speaker or no animation -> no sound options; sound off -> no conditions;
+// only the scheduled mode -> show the hour range. Follows Logograph's settings logic.
 module.exports = function () {
   var clayConfig = this;
 
@@ -8,23 +9,39 @@ module.exports = function () {
     var hasSpeaker = data.hasSpeaker !== false;
     var animate = clayConfig.getItemByMessageKey('ANIMATE');
     var sound = clayConfig.getItemByMessageKey('SFX_ENABLED');
+    var mode = clayConfig.getItemByMessageKey('SFX_MODE');
+    var start = clayConfig.getItemByMessageKey('SFX_START_HOUR');
+    var end = clayConfig.getItemByMessageKey('SFX_END_HOUR');
     var volume = clayConfig.getItemByMessageKey('SFX_VOLUME');
+
+    function value(item) {
+      var v = item ? item.get() : null;
+      if (v && typeof v === 'object' && v.value !== undefined) v = v.value;
+      return v;
+    }
+
+    function show(item, visible) {
+      if (!item) return;
+      if (visible) item.show();
+      else item.hide();
+    }
 
     function sync() {
       var animateOn = animate ? !!animate.get() : true;
       var soundOn = sound ? !!sound.get() : true;
-      if (sound) {
-        if (hasSpeaker && animateOn) sound.show();
-        else sound.hide();
-      }
-      if (volume) {
-        if (hasSpeaker && animateOn && soundOn) volume.show();
-        else volume.hide();
-      }
+      var withSound = hasSpeaker && animateOn && soundOn;
+      var scheduled = withSound && parseInt(value(mode), 10) === 2;
+
+      show(sound, hasSpeaker && animateOn);
+      show(mode, withSound);
+      show(volume, withSound);
+      show(start, scheduled);
+      show(end, scheduled);
     }
 
-    if (animate) animate.on('change', sync);
-    if (sound) sound.on('change', sync);
+    [animate, sound, mode].forEach(function (item) {
+      if (item) item.on('change', sync);
+    });
     sync();
   });
 };

@@ -7,6 +7,7 @@ var clay = new Clay(clayConfig, customClay, { autoHandleEvents: false });
 var ROWS_WITH_TEMPERATURE = [3, 8];   // temperature; battery and temperature
 var ROW_DEFAULTS = { ROW_2: 1, ROW_4: 8 };   // keep in step with main.c
 var SPEAKER_PLATFORMS = ['emery', 'flint'];  // PebbleOS 4.9+ Speaker API
+var SOUND_KEYS = ['SFX_ENABLED', 'SFX_VOLUME', 'SFX_MODE', 'SFX_START_HOUR', 'SFX_END_HOUR'];
 
 // Only these watches can play the mechanical sound effects.
 function watchHasSpeaker() {
@@ -29,7 +30,9 @@ function settings() {
 }
 
 function number(key, fallback) {
-  var value = parseInt(settings()[key], 10);
+  var raw = settings()[key];
+  if (raw && typeof raw === 'object' && raw.value !== undefined) raw = raw.value;
+  var value = parseInt(raw, 10);
   return isNaN(value) ? fallback : value;
 }
 
@@ -146,11 +149,13 @@ Pebble.addEventListener('webviewclosed', function (e) {
     BT_ALERT: flag('BT_ALERT', 1),
     ACCENT: accent(),
     SFX_ENABLED: flag('SFX_ENABLED', 1),
-    SFX_VOLUME: number('SFX_VOLUME', 20)
+    SFX_VOLUME: number('SFX_VOLUME', 20),
+    SFX_MODE: number('SFX_MODE', 0),
+    SFX_START_HOUR: number('SFX_START_HOUR', 9),
+    SFX_END_HOUR: number('SFX_END_HOUR', 18)
   };
   if (!watchHasSpeaker()) {
-    delete message.SFX_ENABLED;
-    delete message.SFX_VOLUME;
+    for (var i = 0; i < SOUND_KEYS.length; i++) delete message[SOUND_KEYS[i]];
   }
   Pebble.sendAppMessage(message, updateWeather, function () {
     console.log('Settings could not be sent to the watch');
