@@ -47,7 +47,7 @@ module.exports = [
         type: 'toggle',
         messageKey: 'BACKDROP',
         label: 'Industrial column backdrop',
-        description: 'A brushed metal plate with four recessed vertical tread tracks behind the digits: machined rails, punched sprocket holes, roller seams and rivets. Switch off for the original plain black face.',
+        description: 'A brushed metal plate with four recessed vertical tread tracks behind the digits: machined rails, punched sprocket holes, roller seams and rivets. The track faces are dithered, so no solid black tiles cover the plate. Switch off for the original plain black face.',
         defaultValue: true
       },
       { type: 'toggle', messageKey: 'ANIMATE', label: 'Spin columns when they change', defaultValue: true },

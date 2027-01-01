@@ -452,18 +452,50 @@ static GColor cell_ink(int r, int c, GColor accent) {
 // ------------------------------------------------ industrial column backdrop --
 
 // Following Logograph's mechanical chassis: a brushed metal plate with four recessed
-// vertical tread tracks, one under each column of digits. The floor of each track is a
-// black slot, its edges are machined metal, and sprocket holes, roller seams and rivets
-// mark it as machinery rather than a flat background. The base is drawn before the time
-// highlight (so a solid bar still shows), the fine detail after it (so the rails run
-// unbroken through the time row).
-static void backdrop_base(GContext *ctx, int w, int h, int x0, int col_w) {
+// vertical tread tracks, one under each column of digits. Their edges are machined metal,
+// and sprocket holes, roller seams and rivets mark them as machinery rather than a flat
+// background. The base is drawn before the time highlight (so a solid bar still shows),
+// the fine detail after it (so the rails run unbroken through the time row).
+
+#if defined(PBL_COLOR)
+// The 64-colour palette has no grey darker than the chassis, so a solid fill would make
+// each slot a flat black tile sitting in front of the industrial plate. Dither chassis
+// and black pixels instead: the track still reads as a recessed, sandblasted face, but
+// there are no solid black blocks behind the digits.
+static void backdrop_track_faces(GContext *ctx, int ox, int oy, int h, int x0, int col_w) {
+  GBitmap *fb = graphics_capture_frame_buffer(ctx);
+  if (!fb) return;
+  GBitmapFormat format = gbitmap_get_format(fb);
+  if (format == GBitmapFormat8Bit || format == GBitmapFormat8BitCircular) {
+    int slot_w = col_w - 4;
+    for (int c = 0; c < COLS; c++) {
+      int sx = x0 + c * col_w - col_w / 4 + 2;
+      for (int py = 0; py < h; py++) {
+        GBitmapDataRowInfo info = gbitmap_get_data_row_info(fb, oy + py);
+        int from = ox + sx, to = ox + sx + slot_w;
+        if (from < info.min_x) from = info.min_x;
+        if (to > info.max_x + 1) to = info.max_x + 1;
+        for (int x = from; x < to; x++) {
+          info.data[x] = (((x - ox) + py) & 1) ? GColorDarkGrayARGB8 : GColorBlackARGB8;
+        }
+      }
+    }
+  }
+  graphics_release_frame_buffer(ctx, fb);
+}
+#endif
+
+static void backdrop_base(GContext *ctx, GRect b, int x0, int col_w) {
+  int w = b.size.w, h = b.size.h;
   GColor chassis = PBL_IF_COLOR_ELSE(GColorDarkGray, GColorBlack);
   GColor grain = PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite);
-  int slot_w = col_w - 4;
 
   graphics_context_set_fill_color(ctx, chassis);
   graphics_fill_rect(ctx, GRect(0, 0, w, h), 0, GCornerNone);
+
+#if defined(PBL_COLOR)
+  backdrop_track_faces(ctx, b.origin.x, b.origin.y, h, x0, col_w);
+#endif
 
   // Sparse diagonal brushing marks, like Logograph's brushed chassis background.
   graphics_context_set_fill_color(ctx, grain);
@@ -472,13 +504,6 @@ static void backdrop_base(GContext *ctx, int w, int h, int x0, int col_w) {
     for (int px = 2 + drift; px < w - 2; px += 20) {
       graphics_fill_rect(ctx, GRect(px, py, 2, 1), 0, GCornerNone);
     }
-  }
-
-  // Each column sits in a black recessed slot cut into the plate.
-  graphics_context_set_fill_color(ctx, GColorBlack);
-  for (int c = 0; c < COLS; c++) {
-    int sx = x0 + c * col_w - col_w / 4 + 2;
-    graphics_fill_rect(ctx, GRect(sx, 0, slot_w, h), 0, GCornerNone);
   }
 }
 
@@ -540,7 +565,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   bool bar = s_settings.style == STYLE_BAR, frame = s_settings.style == STYLE_FRAME;
   int time_top = y0 + TIME_ROW * row_h;
 
-  if (s_settings.backdrop) backdrop_base(ctx, w, h, x0, col_w);
+  if (s_settings.backdrop) backdrop_base(ctx, b, x0, col_w);
   if (bar) {
     graphics_context_set_fill_color(ctx, accent);
     graphics_fill_rect(ctx, GRect(0, time_top, w, row_h), 0, GCornerNone);
