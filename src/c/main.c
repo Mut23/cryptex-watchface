@@ -22,7 +22,7 @@ typedef struct {
   uint8_t rows[ROWS];   // what each row shows (only the rows either side of the time are used)
   uint8_t style;        // how the time row is marked
   uint8_t animate;
-  uint8_t day_first;    // 27/11 rather than 11/27
+  uint8_t day_first;    // 27 11 rather than 11 27
   uint8_t bt_alert;
   uint8_t accent;       // GColor8 argb
 } Settings;
@@ -207,7 +207,7 @@ static void build_row(char *row, int r, const struct tm *t) {
     case ROW_DAY:    // FR27
       snprintf(text, sizeof(text), "%s%02d", DAYS[t->tm_wday], t->tm_mday);
       break;
-    case ROW_DATE:   // 11/27 (the slash is drawn between the columns)
+    case ROW_DATE:   // 11 27 (two pairs in the four columns)
       if (s_settings.day_first) snprintf(text, sizeof(text), "%02d%02d", t->tm_mday, t->tm_mon + 1);
       else snprintf(text, sizeof(text), "%02d%02d", t->tm_mon + 1, t->tm_mday);
       break;
@@ -363,14 +363,6 @@ static void dim_rows(GContext *ctx, int y0, int y1) {
 }
 #endif
 
-// Draws the slash that sits in the gap between the two halves of a date. (x, y) is the
-// top-left of the gap, gap its width, h the glyph height, u the stroke weight.
-static void draw_slash(GContext *ctx, int x, int y, int gap, int h, int u, GColor ink) {
-  graphics_context_set_stroke_color(ctx, ink);
-  graphics_context_set_stroke_width(ctx, u >= 7 ? 3 : 2);
-  graphics_draw_line(ctx, GPoint(x + gap * 62 / 100, y), GPoint(x + gap * 38 / 100, y + h - 1));
-}
-
 // Whether column c of a row of the given kind is part of a battery level.
 static bool battery_cell(int kind, int c) {
   return kind == ROW_BATTERY || (kind == ROW_BATTERY_TEMP && c < 2);
@@ -401,7 +393,6 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   int col_w = PBL_IF_ROUND_ELSE(w * 76 / 350, w * 34 / 144);
   int row_h = PBL_IF_ROUND_ELSE(h * 21 / 100, h * 40 / 168);
   int glyph_w = col_w / 2, glyph_h = row_h * 65 / 100;
-  int unit = glyph_w / 3;   // stroke weight
   int pad = (row_h - glyph_h) / 2;
   int x0 = (w - ((COLS - 1) * col_w + glyph_w) + 1) / 2;
   int y0 = h / 2 - row_h / 2 - TIME_ROW * row_h;   // top of the top row's band
@@ -450,9 +441,6 @@ static void canvas_update(Layer *layer, GContext *ctx) {
 
   for (int r = 0; r < ROWS; r++) {
     int top = y0 + r * row_h;
-    if (r != TIME_ROW && !phone_lost_row(r) && row_kind(r) == ROW_DATE) {
-      draw_slash(ctx, x0 + col_w + glyph_w, top + pad, col_w - glyph_w, glyph_h, unit, GColorWhite);
-    }
 #if !defined(PBL_COLOR)
     // No greys in black and white, so the outer rows are dithered instead.
     if (r == 0 || r == ROWS - 1) dim_rows(ctx, b.origin.y + top, b.origin.y + top + row_h);

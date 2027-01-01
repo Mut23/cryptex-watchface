@@ -8,7 +8,7 @@ are random digits. Each column spins like a ring, neighbouring columns in opposi
   them, and every cell is full. The three middle rows are white; the top and bottom rows are
   grey random digits hanging off the screen.
 - **Rows:** the rows above and below the time can each be weekday and day (`FR27`), date
-  (`11/27`), year, battery and temperature together (`8541`), temperature, battery, steps,
+  (`11 27`), year, battery and temperature together (`8541`), temperature, battery, steps,
   random digits or blank. Battery digits are yellow, or orange at 30% and below (white on
   black-and-white watches).
 - **Look:** the time row can be left plain or marked with a solid bar or an outline in a colour

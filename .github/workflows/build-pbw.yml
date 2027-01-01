@@ -1,0 +1,64 @@
+name: Build PBW
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the watchface project
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-2.0-0 libglib2.0-0 libpixman-1-0 zlib1g libsndio7.0 libfdt1
+
+      - name: Install uv and pebble-tool
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          uv tool install pebble-tool --python 3.13
+          pebble --version
+
+      - name: Install the Pebble SDK
+        run: |
+          pebble sdk install latest
+          pebble sdk list
+
+      - name: Build the watchface
+        run: pebble build
+
+      - name: Show the result
+        run: ls -lh build/*.pbw
+
+      - name: Upload the PBW as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cryptex-watchface-pbw
+          path: build/*.pbw
+          if-no-files-found: error
+
+      - name: Publish the PBW as a release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pbw-${{ github.run_number }}
+          name: Cryptex PBW (build ${{ github.run_number }})
+          files: build/*.pbw
+          body: Automatically built from commit ${{ github.sha }}.

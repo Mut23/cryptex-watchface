@@ -1,6 +1,6 @@
 var ROW_OPTIONS = [
   { label: 'Weekday and day (FR27)', value: '1' },
-  { label: 'Date (11/27)', value: '2' },
+  { label: 'Date (11 27)', value: '2' },
   { label: 'Year (2026)', value: '7' },
   { label: 'Battery and temperature (8541)', value: '8' },
   { label: 'Temperature (0041)', value: '3' },
