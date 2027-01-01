@@ -441,7 +441,11 @@ static GColor cell_ink(int r, int c, GColor accent) {
     return s_settings.style == STYLE_BAR ? PBL_IF_COLOR_ELSE(on_accent(accent), GColorBlack) : GColorWhite;
   }
   if (phone_lost_row(r)) return PBL_IF_COLOR_ELSE(GColorSunsetOrange, GColorWhite);
-  if (r == 0 || r == ROWS - 1) return PBL_IF_COLOR_ELSE(GColorDarkGray, GColorWhite);
+  // On the grey industrial plate a dark grey half-hidden glyph would disappear into
+  // the background, so use a lighter one there.
+  if (r == 0 || r == ROWS - 1) {
+    return PBL_IF_COLOR_ELSE(s_settings.backdrop ? GColorLightGray : GColorDarkGray, GColorWhite);
+  }
   // battery digits are yellow, or orange once the charge is low
   if (battery_cell(row_kind(r), c)) {
     return PBL_IF_COLOR_ELSE(s_battery.charge_percent > BATTERY_LOW ? GColorIcterine : GColorOrange, GColorWhite);
@@ -458,26 +462,23 @@ static GColor cell_ink(int r, int c, GColor accent) {
 // the fine detail after it (so the rails run unbroken through the time row).
 
 #if defined(PBL_COLOR)
-// The 64-colour palette has no grey darker than the chassis, so a solid fill would make
-// each slot a flat black tile sitting in front of the industrial plate. Dither chassis
-// and black pixels instead: the track still reads as a recessed, sandblasted face, but
-// there are no solid black blocks behind the digits.
-static void backdrop_track_faces(GContext *ctx, int ox, int oy, int h, int x0, int col_w) {
+// One continuous industrial plate: sparse vertical brushing grain over the whole visible
+// area, with no separate slot or tile faces. Written straight to the frame buffer so the
+// 64-colour panel gets a fine machined texture without any image resources.
+static void backdrop_plate_texture(GContext *ctx, GRect b) {
   GBitmap *fb = graphics_capture_frame_buffer(ctx);
   if (!fb) return;
   GBitmapFormat format = gbitmap_get_format(fb);
   if (format == GBitmapFormat8Bit || format == GBitmapFormat8BitCircular) {
-    int slot_w = col_w - 4;
-    for (int c = 0; c < COLS; c++) {
-      int sx = x0 + c * col_w - col_w / 4 + 2;
-      for (int py = 0; py < h; py++) {
-        GBitmapDataRowInfo info = gbitmap_get_data_row_info(fb, oy + py);
-        int from = ox + sx, to = ox + sx + slot_w;
-        if (from < info.min_x) from = info.min_x;
-        if (to > info.max_x + 1) to = info.max_x + 1;
-        for (int x = from; x < to; x++) {
-          info.data[x] = (((x - ox) + py) & 1) ? GColorDarkGrayARGB8 : GColorBlackARGB8;
-        }
+    for (int py = 0; py < b.size.h; py++) {
+      GBitmapDataRowInfo info = gbitmap_get_data_row_info(fb, b.origin.y + py);
+      int from = b.origin.x, to = b.origin.x + b.size.w;
+      if (from < info.min_x) from = info.min_x;
+      if (to > info.max_x + 1) to = info.max_x + 1;
+      for (int x = from; x < to; x++) {
+        int px = x - b.origin.x;
+        if (px % 7 == 0 && ((py + px) & 3) == 0) info.data[x] = GColorBlackARGB8;
+        else if ((px & 15) == 3 && (py & 7) == 0) info.data[x] = GColorLightGrayARGB8;
       }
     }
   }
@@ -485,43 +486,42 @@ static void backdrop_track_faces(GContext *ctx, int ox, int oy, int h, int x0, i
 }
 #endif
 
-static void backdrop_base(GContext *ctx, GRect b, int x0, int col_w) {
+// The whole face is one plate. No dark tiles, recessed slot fills or digit backplates:
+// the industrial look comes only from the brushed grain and the machined line work in
+// backdrop_detail(), so the digits sit directly on the background.
+static void backdrop_base(GContext *ctx, GRect b) {
   int w = b.size.w, h = b.size.h;
-  GColor chassis = PBL_IF_COLOR_ELSE(GColorDarkGray, GColorBlack);
-  GColor grain = PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite);
-
-  graphics_context_set_fill_color(ctx, chassis);
+  graphics_context_set_fill_color(ctx, PBL_IF_COLOR_ELSE(GColorDarkGray, GColorBlack));
   graphics_fill_rect(ctx, GRect(0, 0, w, h), 0, GCornerNone);
 
 #if defined(PBL_COLOR)
-  backdrop_track_faces(ctx, b.origin.x, b.origin.y, h, x0, col_w);
-#endif
-
-  // Sparse diagonal brushing marks, like Logograph's brushed chassis background.
-  graphics_context_set_fill_color(ctx, grain);
+  backdrop_plate_texture(ctx, b);
+#else
+  // Black and white has no greys: sparse white brushing ticks stand in for the grain.
+  graphics_context_set_fill_color(ctx, GColorWhite);
   for (int py = 3; py < h - 3; py += 8) {
     int drift = (py / 8) & 7;
     for (int px = 2 + drift; px < w - 2; px += 20) {
       graphics_fill_rect(ctx, GRect(px, py, 2, 1), 0, GCornerNone);
     }
   }
+#endif
 }
 
 static void backdrop_detail(GContext *ctx, int h, int x0, int col_w, int y0, int row_h) {
   GColor hi = PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite);
-  GColor seam = PBL_IF_COLOR_ELSE(GColorDarkGray, GColorWhite);
+  GColor seam = PBL_IF_COLOR_ELSE(GColorBlack, GColorWhite);
   int slot_w = col_w - 4;
 
   for (int c = 0; c < COLS; c++) {
     int sx = x0 + c * col_w - col_w / 4 + 2;
-    // Machined edges: a bright left rail and a dark right one give the slot its depth.
+    // Machined edges: a bright left rail and dark right rail, plus a thin inner bevel.
+    // These are lines only - there is no darker face between them.
     graphics_context_set_fill_color(ctx, hi);
     graphics_fill_rect(ctx, GRect(sx - 1, 0, 1, h), 0, GCornerNone);
     graphics_context_set_fill_color(ctx, GColorBlack);
     graphics_fill_rect(ctx, GRect(sx + slot_w, 0, 1, h), 0, GCornerNone);
 #if defined(PBL_COLOR)
-    // Inner bevel between the bright rail and the dark floor.
-    graphics_context_set_fill_color(ctx, GColorDarkGray);
     graphics_fill_rect(ctx, GRect(sx, 0, 1, h), 0, GCornerNone);
     graphics_fill_rect(ctx, GRect(sx + slot_w - 1, 0, 1, h), 0, GCornerNone);
 #endif
@@ -565,7 +565,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   bool bar = s_settings.style == STYLE_BAR, frame = s_settings.style == STYLE_FRAME;
   int time_top = y0 + TIME_ROW * row_h;
 
-  if (s_settings.backdrop) backdrop_base(ctx, b, x0, col_w);
+  if (s_settings.backdrop) backdrop_base(ctx, b);
   if (bar) {
     graphics_context_set_fill_color(ctx, accent);
     graphics_fill_rect(ctx, GRect(0, time_top, w, row_h), 0, GCornerNone);

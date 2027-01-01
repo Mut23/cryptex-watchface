@@ -13,13 +13,14 @@ are random digits. Each column spins like a ring, neighbouring columns in opposi
   black-and-white watches).
 - **Look:** the time row can be left plain or marked with a solid bar or an outline in a colour
   of your choice. The spinning animation can be switched off.
-- **Industrial backdrop:** a brushed metal chassis with four recessed vertical tread tracks, one
-  under each column of digits. Each track has machined left/right rails, punched sprocket holes
-  at a fixed pitch, roller seams at the row boundaries and rivets at the ends, so the columns
-  read as moving belts rather than floating digits. On colour watches the recessed faces are
-  dithered instead of filled with a solid colour, so no black tiles sit in front of the metal
-  plate; on black-and-white watches the rails and texture are dithered throughout. Toggle
-  "Industrial column backdrop" in the settings page to return to the original plain black face.
+- **Industrial backdrop:** one continuous brushed metal plate behind the digits, with four
+  vertical tread tracks marked out by machined left/right rails, punched sprocket holes at a
+  fixed pitch, roller seams at the row boundaries and rivets at the ends. There are no slot
+  fills, tile faces or digit backplates: the digits sit directly on the plate, so no black
+  blocks appear in front of the industrial background. On colour watches the plate has a fine
+  dithered vertical grain; on black-and-white watches the rails and texture are dithered
+  throughout. Toggle "Industrial column backdrop" in the settings page to return to the
+  original plain black face.
 - **Mechanical sound:** on watches with a speaker (Pebble Time 2 / Pebble 2 Duo, PebbleOS 4.9+),
   a spin is accompanied by a rolling belt loop, an escapement gear loop and a crisp locking click,
   mixed through the Speaker API for exactly as long as the rings turn. The settings page has an
