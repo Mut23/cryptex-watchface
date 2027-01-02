@@ -73,7 +73,7 @@ module.exports = [
         type: 'toggle',
         messageKey: 'SFX_ENABLED',
         label: 'Mechanical sound when spinning',
-        description: 'Rolling, gears and a locking click, synchronised to the spin. Needs a watch with a speaker (Time 2 / Pebble 2 Duo). Switch it off to be completely silent.',
+        description: 'A clean mechanical tick-tock while the rings turn and one crisp click when they lock (no background hiss). Needs a watch with a speaker (Time 2 / Pebble 2 Duo). Switch it off to be completely silent.',
         defaultValue: true
       },
       {

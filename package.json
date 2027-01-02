@@ -51,12 +51,6 @@
     "resources": {
       "media": [
         {
-          "file": "data/sfx_tread.bin",
-          "name": "SFX_TREAD",
-          "type": "raw",
-          "targetPlatforms": ["emery", "flint"]
-        },
-        {
           "file": "data/sfx_gear.bin",
           "name": "SFX_GEAR",
           "type": "raw",
