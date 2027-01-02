@@ -22,8 +22,8 @@ are random digits. Each column spins like a ring, neighbouring columns in opposi
   throughout. Toggle "Industrial column backdrop" in the settings page to return to the
   original plain black face.
 - **Etched digits:** on colour watches the numerals can be drawn as inlays cut into the plate
-  instead of flat printed blocks, in three clean layers: a black groove wall 2 px up-left, a
-  light-grey lit lip 2 px down-right, and the coloured inlay at its true position. There are no
+  instead of flat printed blocks, in three clean layers: a black groove wall 1 px up-left, a
+  light-grey lit lip 1 px down-right, and the coloured inlay at its true position. There are no
   tooling marks inside the groove. The inlay always uses its original colour, so the existing
   colour coding (white digits, yellow/orange battery, accent time row) is unchanged; spinning,
   clipping and Quiet Time logic are untouched. "Etched-in digits" in the settings page turns the

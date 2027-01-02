@@ -201,12 +201,12 @@ static void draw_glyph(GContext *ctx, char ch, int x, int y, int w, int h, int c
 
 #if defined(PBL_COLOR)
 // Etched / inlaid numerals to match the machined plate, in three clean layers. Light falls from
-// the top-left: the dark wall of the groove is a black copy shifted 2 px up-left, the lit lip is
-// a light-grey copy shifted 2 px down-right, and the coloured inlay is drawn last in its own
+// the top-left: the dark wall of the groove is a black copy shifted 1 px up-left, the lit lip is
+// a light-grey copy shifted 1 px down-right, and the coloured inlay is drawn last in its own
 // original colour at the true position. No tooling striations inside the groove. `ink` comes
 // from cell_ink(), so white digits, yellow/orange battery digits and the time-row accent all
 // keep their colour. Only the colour platforms have the greys needed for the bevel.
-#define ETCH_OFFSET 2
+#define ETCH_OFFSET 1
 static void draw_glyph_etched(GContext *ctx, char ch, int x, int y, int w, int h,
                               int clip_top, int clip_bot, GColor ink) {
   graphics_context_set_fill_color(ctx, GColorBlack);

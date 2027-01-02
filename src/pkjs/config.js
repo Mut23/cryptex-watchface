@@ -54,7 +54,7 @@ module.exports = [
         type: 'toggle',
         messageKey: 'ETCHED',
         label: 'Etched-in digits',
-        description: 'Instead of flat printed digits, each numeral is cut into the metal plate: a black wall 2 px up-left, a light-grey lit lip 2 px down-right, and the inlay at its true position. White, yellow/orange battery and time-row accent colours all stay in their original colour, with no tooling marks inside the groove. Only applies while the industrial backdrop is on.',
+        description: 'Instead of flat printed digits, each numeral is cut into the metal plate: a black wall 1 px up-left, a light-grey lit lip 1 px down-right, and the inlay at its true position. White, yellow/orange battery and time-row accent colours all stay in their original colour, with no tooling marks inside the groove. Only applies while the industrial backdrop is on.',
         defaultValue: true
       },
       { type: 'toggle', messageKey: 'ANIMATE', label: 'Spin columns when they change', defaultValue: true },
