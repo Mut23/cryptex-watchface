@@ -503,10 +503,11 @@ static GColor cell_ink(int r, int c, GColor accent) {
 // ------------------------------------------------ industrial column backdrop --
 
 // Following Logograph's mechanical chassis: a brushed metal plate with four recessed
-// vertical tread tracks, one under each column of digits. Their edges are machined metal,
-// and sprocket holes, roller seams and rivets mark them as machinery rather than a flat
-// background. The base is drawn before the time highlight (so a solid bar still shows),
-// the fine detail after it (so the rails run unbroken through the time row).
+// vertical tread tracks, one under each column of digits. A machined left rail, sprocket
+// holes and roller seams mark them as machinery rather than a flat background; there is no
+// right-hand dark border and no corner rivets. The base is drawn before the time highlight
+// (so a solid bar still shows), the fine detail after it (so the rails run unbroken through
+// the time row).
 
 #if defined(PBL_COLOR)
 // One continuous industrial plate: sparse vertical brushing grain over the whole visible
@@ -562,20 +563,18 @@ static void backdrop_detail(GContext *ctx, int h, int x0, int col_w, int y0, int
 
   for (int c = 0; c < COLS; c++) {
     int sx = x0 + c * col_w - col_w / 4 + 2;
-    // Machined edges: a bright left rail and dark right rail, plus a thin inner bevel.
+    // Left edge only: a bright rail plus a thin dark inner bevel. The dark right rail, its
+    // inner bevel and the corner rivets are gone, so no black border flanks a column.
     // These are lines only - there is no darker face between them.
     graphics_context_set_fill_color(ctx, hi);
     graphics_fill_rect(ctx, GRect(sx - 1, 0, 1, h), 0, GCornerNone);
     graphics_context_set_fill_color(ctx, GColorBlack);
-    graphics_fill_rect(ctx, GRect(sx + slot_w, 0, 1, h), 0, GCornerNone);
 #if defined(PBL_COLOR)
     graphics_fill_rect(ctx, GRect(sx, 0, 1, h), 0, GCornerNone);
-    graphics_fill_rect(ctx, GRect(sx + slot_w - 1, 0, 1, h), 0, GCornerNone);
 #endif
-    // Punched sprocket holes break the rails at a fixed pitch, as on a tread belt.
+    // Punched sprocket holes break the left rail at a fixed pitch, as on a tread belt.
     for (int py = 4; py < h - 4; py += 8) {
       graphics_fill_rect(ctx, GRect(sx - 1, py, 2, 2), 0, GCornerNone);
-      graphics_fill_rect(ctx, GRect(sx + slot_w - 1, py, 2, 2), 0, GCornerNone);
     }
     // Roller seams where one row of the belt ends and the next begins.
     graphics_context_set_fill_color(ctx, seam);
@@ -583,12 +582,6 @@ static void backdrop_detail(GContext *ctx, int h, int x0, int col_w, int y0, int
       int y = y0 + r * row_h;
       if (y >= 0 && y < h) graphics_fill_rect(ctx, GRect(sx, y, slot_w, 1), 0, GCornerNone);
     }
-    // Rivets fixing the rail to the chassis at both ends.
-    graphics_context_set_fill_color(ctx, GColorWhite);
-    graphics_fill_rect(ctx, GRect(sx - 1, 2, 2, 2), 0, GCornerNone);
-    graphics_fill_rect(ctx, GRect(sx + slot_w - 1, 2, 2, 2), 0, GCornerNone);
-    graphics_fill_rect(ctx, GRect(sx - 1, h - 4, 2, 2), 0, GCornerNone);
-    graphics_fill_rect(ctx, GRect(sx + slot_w - 1, h - 4, 2, 2), 0, GCornerNone);
   }
 }
 
