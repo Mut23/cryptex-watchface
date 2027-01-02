@@ -47,7 +47,7 @@ module.exports = [
         type: 'toggle',
         messageKey: 'BACKDROP',
         label: 'Industrial column backdrop',
-        description: 'A single brushed metal plate with four vertical tread tracks marked by a machined left rail, punched sprocket holes and roller seams. No right-hand dark borders or corner rivets. Digits sit directly on the plate, with no black tiles or backplates behind them. Switch off for the original plain black face.',
+        description: 'A single brushed metal plate with four vertical tread tracks closed by matching machined rails on both edges, plus punched sprocket holes on the left rail. No right-hand dark borders, corner rivets or horizontal seams. Digits sit directly on the plate, with no black tiles or backplates behind them. Switch off for the original plain black face.',
         defaultValue: true
       },
       {

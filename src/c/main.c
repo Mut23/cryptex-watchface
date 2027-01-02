@@ -503,11 +503,11 @@ static GColor cell_ink(int r, int c, GColor accent) {
 // ------------------------------------------------ industrial column backdrop --
 
 // Following Logograph's mechanical chassis: a brushed metal plate with four recessed
-// vertical tread tracks, one under each column of digits. A machined left rail, sprocket
-// holes and roller seams mark them as machinery rather than a flat background; there is no
-// right-hand dark border and no corner rivets. The base is drawn before the time highlight
-// (so a solid bar still shows), the fine detail after it (so the rails run unbroken through
-// the time row).
+// vertical tread tracks, one under each column of digits. Both edges of a track are the
+// same bright machined rail, so each column is a closed outline; sprocket holes on the
+// left rail keep the machinery feel. There is no dark right border, no corner rivets and
+// no horizontal seams. The base is drawn before the time highlight (so a solid bar still
+// shows), the fine detail after it (so the rails run unbroken through the time row).
 
 #if defined(PBL_COLOR)
 // One continuous industrial plate: sparse vertical brushing grain over the whole visible
@@ -556,31 +556,26 @@ static void backdrop_base(GContext *ctx, GRect b) {
 #endif
 }
 
-static void backdrop_detail(GContext *ctx, int h, int x0, int col_w, int y0, int row_h) {
+static void backdrop_detail(GContext *ctx, int h, int x0, int col_w) {
   GColor hi = PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite);
-  GColor seam = PBL_IF_COLOR_ELSE(GColorBlack, GColorWhite);
   int slot_w = col_w - 4;
 
   for (int c = 0; c < COLS; c++) {
     int sx = x0 + c * col_w - col_w / 4 + 2;
-    // Left edge only: a bright rail plus a thin dark inner bevel. The dark right rail, its
-    // inner bevel and the corner rivets are gone, so no black border flanks a column.
-    // These are lines only - there is no darker face between them.
+    // Both edges of a tread track are the same bright machined rail, so each column reads
+    // as one closed outline. The dark right border, its corner rivets and the horizontal
+    // roller seams are gone: no black line flanks or crosses a column.
     graphics_context_set_fill_color(ctx, hi);
     graphics_fill_rect(ctx, GRect(sx - 1, 0, 1, h), 0, GCornerNone);
+    graphics_fill_rect(ctx, GRect(sx + slot_w, 0, 1, h), 0, GCornerNone);
     graphics_context_set_fill_color(ctx, GColorBlack);
 #if defined(PBL_COLOR)
+    // Thin shadow just inside the left rail, giving that edge its machined bevel.
     graphics_fill_rect(ctx, GRect(sx, 0, 1, h), 0, GCornerNone);
 #endif
     // Punched sprocket holes break the left rail at a fixed pitch, as on a tread belt.
     for (int py = 4; py < h - 4; py += 8) {
       graphics_fill_rect(ctx, GRect(sx - 1, py, 2, 2), 0, GCornerNone);
-    }
-    // Roller seams where one row of the belt ends and the next begins.
-    graphics_context_set_fill_color(ctx, seam);
-    for (int r = 0; r <= ROWS; r++) {
-      int y = y0 + r * row_h;
-      if (y >= 0 && y < h) graphics_fill_rect(ctx, GRect(sx, y, slot_w, 1), 0, GCornerNone);
     }
   }
 }
@@ -613,7 +608,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     graphics_context_set_fill_color(ctx, accent);
     graphics_fill_rect(ctx, GRect(0, time_top, w, row_h), 0, GCornerNone);
   }
-  if (s_settings.backdrop) backdrop_detail(ctx, h, x0, col_w, y0, row_h);
+  if (s_settings.backdrop) backdrop_detail(ctx, h, x0, col_w);
 
   int32_t now = now_ms();
   for (int c = 0; c < COLS; c++) {

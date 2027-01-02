@@ -14,12 +14,12 @@ are random digits. Each column spins like a ring, neighbouring columns in opposi
 - **Look:** the time row can be left plain or marked with a solid bar or an outline in a colour
   of your choice. The spinning animation can be switched off.
 - **Industrial backdrop:** one continuous brushed metal plate behind the digits, with four
-  vertical tread tracks marked out by a machined left rail, punched sprocket holes at a fixed
-  pitch and roller seams at the row boundaries. There are no right-hand dark borders, corner
-  rivets, slot fills, tile faces or digit backplates: the digits sit directly on the plate, so
-  no black blocks appear in front of the industrial background. On colour watches the plate has
-  a fine dithered vertical grain; on black-and-white watches the rails and texture are dithered
-  throughout. Toggle "Industrial column backdrop" in the settings page to return to the
+  vertical tread tracks closed by matching bright machined rails on both edges, with punched
+  sprocket holes at a fixed pitch on the left rail. There are no right-hand dark borders, corner
+  rivets, horizontal seams, slot fills, tile faces or digit backplates: the digits sit directly on
+  the plate, so no black blocks appear in front of the industrial background. On colour watches
+  the plate has a fine dithered vertical grain; on black-and-white watches the rails and texture
+  are dithered throughout. Toggle "Industrial column backdrop" in the settings page to return to the
   original plain black face.
 - **Etched digits:** on colour watches the numerals can be drawn as inlays cut into the plate
   instead of flat printed blocks, in three clean layers: a black groove wall 1 px up-left, a
