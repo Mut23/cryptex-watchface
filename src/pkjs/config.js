@@ -22,7 +22,7 @@ module.exports = [
     type: 'section',
     items: [
       { type: 'heading', defaultValue: 'Rows' },
-      { type: 'text', defaultValue: 'The middle row is always the time, and the half-hidden top and bottom rows are random digits. Choose what the rows either side of the time show. Battery digits are yellow, or orange at 30% and below.' },
+      { type: 'text', defaultValue: 'The middle row is always the time, and the top and bottom bands show no digits. Choose what the rows either side of the time show. Battery digits are yellow, or orange at 30% and below.' },
       { type: 'select', messageKey: 'ROW_2', label: 'Above the time', defaultValue: '1', options: ROW_OPTIONS },
       { type: 'select', messageKey: 'ROW_4', label: 'Below the time', defaultValue: '8', options: ROW_OPTIONS }
     ]
@@ -53,7 +53,7 @@ module.exports = [
           { label: 'Industrial plate', value: '1' },
           { label: 'Dark obsidian', value: '2' }
         ],
-        description: 'The face behind the digits. Industrial plate is the brushed metal chassis with closed column lines, a left rail and matching 4 x 4 sprocket holes punched through both edges, spaced by the hole size and track width, plus yellow/black diagonal caution stripes across the top and bottom row bands (white/black on black-and-white watches). Dark obsidian is charcoal-grey frosted glass (a fine dither, not pure black) with quiet dark-grey column lines, with no rails, holes, seams or rivets. Pick Plain black for the original face. Etched-in digits only apply to the industrial plate.'
+        description: 'The face behind the digits. Industrial plate is the brushed metal chassis with closed column lines, a left rail and matching 4 x 4 sprocket holes punched through both edges, spaced by the hole size and track width, plus yellow/black diagonal caution stripes across the top and bottom row bands (white/black on black-and-white watches); no digits are shown in those two bands. Dark obsidian is charcoal-grey frosted glass (a fine dither, not pure black) with quiet dark-grey column lines, with no rails, holes, seams or rivets. Pick Plain black for the original face. Etched-in digits only apply to the industrial plate.'
       },
       {
         type: 'toggle',

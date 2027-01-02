@@ -2,12 +2,13 @@
 
 A Pebble watchface made of block digits, like the numbered rings of a combination lock. The
 middle row is the time; the rows either side show the date, battery, temperature or steps; the
-top and bottom rows are random digits. Each column slides like a ring, neighbouring columns in
+top and bottom bands carry no digits. Each column slides like a ring, neighbouring columns in
 opposite directions.
 
-- **Grid:** four columns by five rows of block digits. Glyphs are as wide as the gaps between
-  them, and every cell is full. The three middle rows are white; the top and bottom rows are
-  grey random digits hanging off the screen.
+- **Grid:** four columns, five row bands. Glyphs are as wide as the gaps between them, and
+  every visible cell is full. Only the three middle rows show digits; the top and bottom bands
+  are empty of digits (on the industrial plate they are warning tape). Random digits still fill
+  the spinning strips behind the scenes so the rings keep their sliding motion.
 - **Rows:** the rows above and below the time can each be weekday and day (`FR27`), date
   (`11 27`), year, battery and temperature together (`8541`), temperature, battery, steps,
   random digits or blank. Battery digits are yellow, or orange at 30% and below (white on
@@ -20,9 +21,10 @@ opposite directions.
   colour watches, white on black-and-white), a bright rail on the left and matching 4 x 4
   sprocket holes punched through both edges, spaced by their own size and the track width,
   plus a fine dithered vertical grain on colour watches. The topmost and bottommost row bands
-  are trimmed with yellow/black 45-degree diagonal caution stripes as a warning decoration;
-  the closed lines, rail and holes are drawn over them so they stay unbroken. Black-and-white
-  watches use white in place of yellow. It has no 2 px dark borders, corner rivets, horizontal
+  are trimmed with yellow/black 45-degree diagonal caution stripes as a warning decoration and
+  show no random digits; the closed lines, rail and holes are drawn over them so they stay
+  unbroken, and even a spinning glyph never crosses the tape. Black-and-white watches use white
+  in place of yellow. It has no 2 px dark borders, corner rivets, horizontal
   seams, slot fills, tile faces or digit backplates, so no black blocks appear in front of it. *Dark obsidian* is a second, quieter face: charcoal-grey frosted glass
   (a fine 5/16 dither of dark grey over black, since the watch palette has no grey between the
   two) and a 1 px dark-grey closed line on both edges of each column, with no rails, sprocket

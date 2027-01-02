@@ -4,7 +4,7 @@
 
 // Mut's Slides Time: a four-by-five grid of block digits, like numbered rings.
 // The middle row is the time; the rows either side carry the date, weather, steps or
-// battery; the top and bottom rows are random digits hanging off the screen.
+// battery; the top and bottom bands are warning tape with no digits on them.
 
 #define ROWS 5
 #define COLS 4
@@ -226,7 +226,8 @@ static void draw_glyph_etched(GContext *ctx, char ch, int x, int y, int w, int h
 
 // What a row shows once the fixed rows are accounted for.
 static int row_kind(int row) {
-  // The outer rows hang off the screen, so they are always decoration.
+  // The outer bands show warning tape rather than digits, but stay random fillers so a
+  // spinning strip still has glyphs to carry through the three visible rows.
   if (row == 0 || row == ROWS - 1) return ROW_RANDOM;
   int kind = s_settings.rows[row];
   return kind < ROW_KIND_COUNT ? kind : ROW_RANDOM;
@@ -463,22 +464,6 @@ static void refresh(bool launch, bool hour_turn) {
 static GColor on_accent(GColor accent) {
   return (accent.r * 3 + accent.g * 6 + accent.b >= 18) ? GColorBlack : GColorWhite;
 }
-#else
-// Blacks out every other pixel of the screen rows from y0 up to y1, as a stand-in for grey.
-static void dim_rows(GContext *ctx, int y0, int y1) {
-  GBitmap *fb = graphics_capture_frame_buffer(ctx);
-  if (!fb) return;
-  GRect bounds = gbitmap_get_bounds(fb);
-  if (y0 < 0) y0 = 0;
-  if (y1 > bounds.size.h) y1 = bounds.size.h;
-  for (int y = y0; y < y1; y++) {
-    GBitmapDataRowInfo info = gbitmap_get_data_row_info(fb, y);
-    for (int x = info.min_x + ((info.min_x + y) & 1); x <= info.max_x; x += 2) {
-      info.data[x / 8] &= ~(1 << (x % 8));
-    }
-  }
-  graphics_release_frame_buffer(ctx, fb);
-}
 #endif
 
 // Whether column c of a row of the given kind is part of a battery level.
@@ -492,11 +477,8 @@ static GColor cell_ink(int r, int c, GColor accent) {
     return s_settings.style == STYLE_BAR ? PBL_IF_COLOR_ELSE(on_accent(accent), GColorBlack) : GColorWhite;
   }
   if (phone_lost_row(r)) return PBL_IF_COLOR_ELSE(GColorSunsetOrange, GColorWhite);
-  // On either plate a dark grey half-hidden glyph would disappear into the background,
-  // so use a lighter one there.
-  if (r == 0 || r == ROWS - 1) {
-    return PBL_IF_COLOR_ELSE(s_settings.backdrop != BACKDROP_NONE ? GColorLightGray : GColorDarkGray, GColorWhite);
-  }
+  // The two outer bands show warning tape instead of digits, so cell_ink() is only
+  // called for the three visible rows.
   // battery digits are yellow, or orange once the charge is low
   if (battery_cell(row_kind(r), c)) {
     return PBL_IF_COLOR_ELSE(s_battery.charge_percent > BATTERY_LOW ? GColorIcterine : GColorOrange, GColorWhite);
@@ -754,8 +736,11 @@ static void canvas_update(Layer *layer, GContext *ctx) {
       for (int r = 0; r < ROWS; r++) resting[r] = s_cur[r][c];
     }
     // A glyph takes the colour of whichever row it is passing through, so draw each row's
-    // band separately, clipped to that band.
+    // band separately, clipped to that band. The two outer bands are warning tape only:
+    // their random digits are hidden, so nothing (not even a spinning glyph passing through)
+    // is drawn over the caution stripes.
     for (int r = 0; r < ROWS; r++) {
+      if (r == 0 || r == ROWS - 1) continue;
       int band_top = y0 + r * row_h, band_bot = band_top + row_h;
       GColor ink = cell_ink(r, c, accent);
       graphics_context_set_fill_color(ctx, ink);
@@ -770,14 +755,6 @@ static void canvas_update(Layer *layer, GContext *ctx) {
 #endif
       }
     }
-  }
-
-  for (int r = 0; r < ROWS; r++) {
-    int top = y0 + r * row_h;
-#if !defined(PBL_COLOR)
-    // No greys in black and white, so the outer rows are dithered instead.
-    if (r == 0 || r == ROWS - 1) dim_rows(ctx, b.origin.y + top, b.origin.y + top + row_h);
-#endif
   }
 
   if (frame) {
