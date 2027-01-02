@@ -19,11 +19,12 @@ are random digits. Each column spins like a ring, neighbouring columns in opposi
   colour watches, white on black-and-white), a bright rail on the left and matching 4 x 4
   sprocket holes punched through both edges, spaced by their own size and the track width,
   plus a fine dithered vertical grain on colour watches. It has no 2 px dark borders, corner
-  rivets, horizontal seams, slot fills, tile faces or digit backplates, so no black blocks appear in front of it. *Dark
-  obsidian* is a second, quieter face: near-black frosted glass with a sparse stippled grain and
-  a 1 px dark-grey closed line on both edges of each column, with no rails, sprocket holes, seams
-  or rivets. Digits sit directly on either plate, and the colour coding plus the time-row bar or
-  outline are unchanged on all three.
+  rivets, horizontal seams, slot fills, tile faces or digit backplates, so no black blocks
+  appear in front of it. *Dark obsidian* is a second, quieter face: charcoal-grey frosted glass
+  (a fine 5/16 dither of dark grey over black, since the watch palette has no grey between the
+  two) and a 1 px dark-grey closed line on both edges of each column, with no rails, sprocket
+  holes, seams or rivets. Digits sit directly on either plate, and the colour coding plus the
+  time-row bar or outline are unchanged on all three.
 - **Etched digits:** on colour watches the numerals can be drawn as inlays cut into the plate
   instead of flat printed blocks, in three clean layers: a black groove wall 1 px up-left, a
   light-grey lit lip 1 px down-right, and the coloured inlay at its true position. There are no

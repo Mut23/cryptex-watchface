@@ -600,9 +600,19 @@ static void backdrop_detail(GContext *ctx, int h, int x0, int col_w) {
 
 // ------------------------------------------------------- dark obsidian backdrop --
 
-// A second, much quieter face: near-black glass with a sparse stippled grain. Unlike the
-// industrial plate it has no bright rails, sprocket holes, seams or rivets - only a closed
-// 1px line on both edges of each column, in dark grey so it stays subtle on the black ground.
+// A second, much quieter face: charcoal-black frosted glass with a fine dithered grain.
+// Unlike the industrial plate it has no bright rails, sprocket holes, seams or rivets -
+// only a closed 1px line on both edges of each column, in dark grey so it stays subtle
+// on the dark ground.
+//
+// Pebble's 64-colour palette has NO grey between GColorBlack (0,0,0) and GColorDarkGray
+// (85,85,85) - each 2-bit channel only has 0/1/2/3. So "black-grey" cannot be one solid
+// colour: GColorDarkGray alone is the same bright plate as the industrial backdrop.
+// Dither the two instead. A coprime linear sequence (5, 7 mod 16) scatters dark grey over
+// 5/16 of the pixels, which the eye averages to charcoal ~27/255; unlike a Bayer matrix
+// at this low density it puts exactly 5 dots in EVERY row and drifts them each row, so
+// no empty rows or horizontal stripes appear - this face deliberately avoids any
+// horizontal line work.
 #if defined(PBL_COLOR)
 static void dark_plate_texture(GContext *ctx, GRect b) {
   GBitmap *fb = graphics_capture_frame_buffer(ctx);
@@ -617,9 +627,7 @@ static void dark_plate_texture(GContext *ctx, GRect b) {
       if (to > info.max_x + 1) to = info.max_x + 1;
       for (int x = from; x < to; x++) {
         int px = x - b.origin.x;
-        // Two sparse, coprime stipple patterns: a fine frosted grain, never a solid line.
-        if ((px % 9) == 4 && (py % 6) == 1) info.data[x] = grain;
-        else if ((px % 23) == 7 && (py % 11) == 3) info.data[x] = grain;
+        if (((px * 5 + py * 7) & 15) < 5) info.data[x] = grain;
       }
     }
   }
@@ -631,6 +639,8 @@ static void dark_backdrop_base(GContext *ctx, GRect b) {
   graphics_context_set_fill_color(ctx, GColorBlack);
   graphics_fill_rect(ctx, GRect(0, 0, b.size.w, b.size.h), 0, GCornerNone);
 #if defined(PBL_COLOR)
+  // Lift the black base to charcoal with the dither; black-and-white panels only have two
+  // colours and cannot show an intermediate grey, so they keep the plain black face.
   dark_plate_texture(ctx, b);
 #endif
 }
