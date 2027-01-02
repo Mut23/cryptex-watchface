@@ -1,7 +1,7 @@
 // Keep the dependent settings in step with the watch's capabilities and with each other:
 // no speaker or no animation -> no sound options; sound off -> no conditions;
-// only the scheduled mode -> show the hour range; only the industrial plate -> etched digits.
-// Follows Logograph's settings logic.
+// only the scheduled mode -> show the hour range; only the industrial plate -> etched digits;
+// 3D off -> no edge shading. Follows Logograph's settings logic.
 module.exports = function () {
   var clayConfig = this;
 
@@ -16,6 +16,8 @@ module.exports = function () {
     var volume = clayConfig.getItemByMessageKey('SFX_VOLUME');
     var backdrop = clayConfig.getItemByMessageKey('BACKDROP');
     var etched = clayConfig.getItemByMessageKey('ETCHED');
+    var fx3d = clayConfig.getItemByMessageKey('FX3D_MODE');
+    var fxShadow = clayConfig.getItemByMessageKey('FX3D_SHADOW');
 
     function value(item) {
       var v = item ? item.get() : null;
@@ -35,8 +37,10 @@ module.exports = function () {
       var withSound = hasSpeaker && animateOn && soundOn;
       var scheduled = withSound && parseInt(value(mode), 10) === 2;
       var industrial = backdrop ? parseInt(value(backdrop), 10) === 1 : true;
+      var fxOn = fx3d ? parseInt(value(fx3d), 10) > 0 : false;
 
       show(etched, industrial);
+      show(fxShadow, fxOn);
       show(sound, hasSpeaker && animateOn);
       show(mode, withSound);
       show(volume, withSound);
@@ -44,7 +48,7 @@ module.exports = function () {
       show(end, scheduled);
     }
 
-    [animate, sound, mode, backdrop].forEach(function (item) {
+    [animate, sound, mode, backdrop, fx3d].forEach(function (item) {
       if (item) item.on('change', sync);
     });
     sync();

@@ -150,6 +150,8 @@ Pebble.addEventListener('webviewclosed', function (e) {
     ACCENT: accent(),
     BACKDROP: number('BACKDROP', 1),
     ETCHED: flag('ETCHED', 1),
+    FX3D_MODE: number('FX3D_MODE', 0),
+    FX3D_SHADOW: flag('FX3D_SHADOW', 1),
     SFX_ENABLED: flag('SFX_ENABLED', 1),
     SFX_VOLUME: number('SFX_VOLUME', 20),
     SFX_MODE: number('SFX_MODE', 0),

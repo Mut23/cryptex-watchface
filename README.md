@@ -33,6 +33,14 @@ are random digits. Each column spins like a ring, neighbouring columns in opposi
   clipping and Quiet Time logic are untouched. "Etched-in digits" in the settings page turns the
   effect off; it only applies with the Industrial plate background. Black-and-white watches have
   no grey levels for a bevel and keep their original flat glyphs.
+- **3D surface:** an optional post-process effect following the shader in
+  [Pebble-Rotomotion](https://github.com/BraininaBowl/Pebble-Rotomotion-Public). It captures the
+  finished framebuffer and re-maps its pixels so the flat face reads as a curved surface:
+  *Cylinder* bows the columns outwards, *Inverted cylinder* bows them inwards, and *Banner*
+  folds the top half back the other way. Only the top and bottom bands are warped; the middle
+  rows stay flat and readable. "3D edge shading" darkens the outer edges like light falling off
+  a drum. Off by default, so the flat face is unchanged unless a mode is picked. Black-and-white
+  watches get the geometry warp without the grey-level shading.
 - **Mechanical sound:** on watches with a speaker (Pebble Time 2 / Pebble 2 Duo, PebbleOS 4.9+),
   a spin is accompanied by a pure escapement tick-tock (four clean "tick / tock" impulses every
   500 ms, alternating timbres) played as a single Speaker API track for exactly as long as the
@@ -71,6 +79,13 @@ separation has since been simplified here to one pure escapement impulse track, 
 noise bed removed. The industrial backdrop takes the same project's brushed chassis,
 recessed vertical tread tracks, punched sprocket holes and machined rails as its design
 reference; the drawing code here is written from scratch for this watchface.
+
+The 3D surface effect takes its design reference from
+[Pebble-Rotomotion](https://github.com/BraininaBowl/Pebble-Rotomotion-Public) by BraininaBowl
+(GPL-3.0): the framebuffer shader's inverse-mapping cylinder / inverted cylinder / banner
+formulas and its drop-shadow edge shading. The implementation in `src/c/fx3d.c` is written from
+scratch for this watchface and runs as a post-process inside `canvas_update()` rather than in a
+separate shader layer.
 
 ## Licence
 

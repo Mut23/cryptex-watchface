@@ -62,6 +62,26 @@ module.exports = [
         description: 'Instead of flat printed digits, each numeral is cut into the metal plate: a black wall 1 px up-left, a light-grey lit lip 1 px down-right, and the inlay at its true position. White, yellow/orange battery and time-row accent colours all stay in their original colour, with no tooling marks inside the groove. Only applies with the Industrial plate background.',
         defaultValue: true
       },
+      {
+        type: 'select',
+        messageKey: 'FX3D_MODE',
+        label: '3D surface effect',
+        defaultValue: '0',
+        options: [
+          { label: 'Off (flat)', value: '0' },
+          { label: 'Cylinder', value: '1' },
+          { label: 'Inverted cylinder', value: '2' },
+          { label: 'Banner', value: '3' }
+        ],
+        description: 'Bends the finished face into a curved surface using a Rotomotion-style shader: the top and bottom edges compress and the columns bow outwards or inwards, so the digits look wrapped around a drum. Off by default; the middle rows stay flat and readable.'
+      },
+      {
+        type: 'toggle',
+        messageKey: 'FX3D_SHADOW',
+        label: '3D edge shading',
+        description: 'Darkens the outer edges of the curved surface, like light falling off a cylinder. Only applies while a 3D effect is on.',
+        defaultValue: true
+      },
       { type: 'toggle', messageKey: 'ANIMATE', label: 'Spin columns when they change', defaultValue: true },
       {
         type: 'toggle',
