@@ -1,9 +1,8 @@
 #include <pebble.h>
 #include <string.h>
 #include "sfx.h"
-#include "fx3d.h"
 
-// Cryptex: a four-by-five grid of block digits, like the rings of a cryptex.
+// Mut's Slides Time: a four-by-five grid of block digits, like numbered rings.
 // The middle row is the time; the rows either side carry the date, weather, steps or
 // battery; the top and bottom rows are random digits hanging off the screen.
 
@@ -28,12 +27,11 @@ enum { BACKDROP_NONE, BACKDROP_INDUSTRIAL, BACKDROP_DARK, BACKDROP_COUNT };
 // key 8 the industrial column backdrop, key 9 the etched numerals, key 10 the inlay shade,
 // and key 11 drops that shade now that the inlay is always drawn in its original colour.
 // BACKDROP later became a three-way background choice; its byte and the layout are unchanged.
-// Key 12 adds the Rotomotion-style 3D surface options.
 enum {
   PERSIST_TEMP = 2, PERSIST_STAMP = 3,
   PERSIST_SETTINGS = 5, PERSIST_SETTINGS_V2 = 6, PERSIST_SETTINGS_V3 = 7,
   PERSIST_SETTINGS_V4 = 8, PERSIST_SETTINGS_V5 = 9, PERSIST_SETTINGS_V6 = 10,
-  PERSIST_SETTINGS_V7 = 11, PERSIST_SETTINGS_V8 = 12
+  PERSIST_SETTINGS_V7 = 11
 };
 
 typedef struct {
@@ -49,8 +47,6 @@ typedef struct {
   uint8_t sfx_start_hour, sfx_end_hour;   // inclusive, for SFX_MODE_SCHEDULE
   uint8_t backdrop;     // BACKDROP_*: plain black, industrial plate or dark plate
   uint8_t etched;       // digits cut into the plate rather than printed on it
-  uint8_t fx3d_mode;    // FX3D_*: Rotomotion-style curved surface, off by default
-  uint8_t fx3d_shadow;  // edge shading that makes the surface turn away from the light
 } Settings;
 
 // The layouts stored under earlier persist keys, kept so saved choices survive an upgrade.
@@ -89,10 +85,6 @@ typedef struct {
   uint8_t style, animate, day_first, bt_alert, accent, sfx_enabled, sfx_volume,
           sfx_mode, sfx_start_hour, sfx_end_hour, backdrop, etched, etch_shade;
 } SettingsV6;
-
-// Key 11 stored the current Settings minus the two 3D bytes: exactly the V5 layout.
-// Naming it separately keeps the upgrade chain (V7 -> V6 -> ...) easy to follow.
-typedef SettingsV5 SettingsV7;
 
 // Each column is a ring of glyphs that spins as one piece. Rings that turn start together,
 // each in a direction and for a distance picked at random, so they stop one after another.
@@ -751,9 +743,6 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     graphics_fill_rect(ctx, GRect(w - t, time_top, t, row_h), 0, GCornerNone);
 #endif
   }
-
-  // Last step: bend the finished frame into a curved surface, if the 3D effect is on.
-  fx3d_apply(ctx, s_settings.fx3d_mode, s_settings.fx3d_shadow, s_settings.backdrop);
 }
 
 // ------------------------------------------------------------------- state --
@@ -824,14 +813,12 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   changed |= read_setting(iter, MESSAGE_KEY_SFX_END_HOUR, &s_settings.sfx_end_hour, 24);
   changed |= read_setting(iter, MESSAGE_KEY_BACKDROP, &s_settings.backdrop, BACKDROP_COUNT);
   changed |= read_setting(iter, MESSAGE_KEY_ETCHED, &s_settings.etched, 2);
-  changed |= read_setting(iter, MESSAGE_KEY_FX3D_MODE, &s_settings.fx3d_mode, FX3D_COUNT);
-  changed |= read_setting(iter, MESSAGE_KEY_FX3D_SHADOW, &s_settings.fx3d_shadow, 2);
   Tuple *accent = dict_find(iter, MESSAGE_KEY_ACCENT);
   if (accent) {
     s_settings.accent = GColorFromHEX(accent->value->int32).argb;
     changed = true;
   }
-  if (changed) persist_write_data(PERSIST_SETTINGS_V8, &s_settings, sizeof(s_settings));
+  if (changed) persist_write_data(PERSIST_SETTINGS_V7, &s_settings, sizeof(s_settings));
 
   Tuple *temp = dict_find(iter, MESSAGE_KEY_TEMPERATURE);
   if (temp) {
@@ -880,57 +867,49 @@ static void load_settings(void) {
     .sfx_end_hour = 18,
     .backdrop = BACKDROP_INDUSTRIAL,
     .etched = 1,
-    .fx3d_mode = FX3D_OFF,   // the flat face stays the default
-    .fx3d_shadow = 1,
   };
   Settings saved;
-  if (persist_read_data(PERSIST_SETTINGS_V8, &saved, sizeof(saved)) == (int)sizeof(saved)) {
+  if (persist_read_data(PERSIST_SETTINGS_V7, &saved, sizeof(saved)) == (int)sizeof(saved)) {
     s_settings = saved;
     return;
   }
   // Older layouts are prefixes of the current one: copy what they hold and keep the new
   // defaults, then write the upgraded record under the newest key. V6 had one extra trailing
   // byte (the inlay shade), so only its prefix is carried over.
-  SettingsV7 v7;
-  if (persist_read_data(PERSIST_SETTINGS_V7, &v7, sizeof(v7)) == (int)sizeof(v7)) {
-    memcpy(&s_settings, &v7, sizeof(v7));
-    persist_write_data(PERSIST_SETTINGS_V8, &s_settings, sizeof(s_settings));
-    return;
-  }
   SettingsV6 v6;
   if (persist_read_data(PERSIST_SETTINGS_V6, &v6, sizeof(v6)) == (int)sizeof(v6)) {
-    memcpy(&s_settings, &v6, sizeof(SettingsV7));
-    persist_write_data(PERSIST_SETTINGS_V8, &s_settings, sizeof(s_settings));
+    memcpy(&s_settings, &v6, sizeof(s_settings));
+    persist_write_data(PERSIST_SETTINGS_V7, &s_settings, sizeof(s_settings));
     return;
   }
   SettingsV5 v5;
   if (persist_read_data(PERSIST_SETTINGS_V5, &v5, sizeof(v5)) == (int)sizeof(v5)) {
     memcpy(&s_settings, &v5, sizeof(v5));
-    persist_write_data(PERSIST_SETTINGS_V8, &s_settings, sizeof(s_settings));
+    persist_write_data(PERSIST_SETTINGS_V7, &s_settings, sizeof(s_settings));
     return;
   }
   SettingsV4 v4;
   if (persist_read_data(PERSIST_SETTINGS_V4, &v4, sizeof(v4)) == (int)sizeof(v4)) {
     memcpy(&s_settings, &v4, sizeof(v4));
-    persist_write_data(PERSIST_SETTINGS_V8, &s_settings, sizeof(s_settings));
+    persist_write_data(PERSIST_SETTINGS_V7, &s_settings, sizeof(s_settings));
     return;
   }
   SettingsV3 v3;
   if (persist_read_data(PERSIST_SETTINGS_V3, &v3, sizeof(v3)) == (int)sizeof(v3)) {
     memcpy(&s_settings, &v3, sizeof(v3));
-    persist_write_data(PERSIST_SETTINGS_V8, &s_settings, sizeof(s_settings));
+    persist_write_data(PERSIST_SETTINGS_V7, &s_settings, sizeof(s_settings));
     return;
   }
   SettingsV2 v2;
   if (persist_read_data(PERSIST_SETTINGS_V2, &v2, sizeof(v2)) == (int)sizeof(v2)) {
     memcpy(&s_settings, &v2, sizeof(v2));
-    persist_write_data(PERSIST_SETTINGS_V8, &s_settings, sizeof(s_settings));
+    persist_write_data(PERSIST_SETTINGS_V7, &s_settings, sizeof(s_settings));
     return;
   }
   SettingsV1 old;
   if (persist_read_data(PERSIST_SETTINGS, &old, sizeof(old)) == (int)sizeof(old)) {
     memcpy(&s_settings, &old, sizeof(old));
-    persist_write_data(PERSIST_SETTINGS_V8, &s_settings, sizeof(s_settings));
+    persist_write_data(PERSIST_SETTINGS_V7, &s_settings, sizeof(s_settings));
   }
 }
 

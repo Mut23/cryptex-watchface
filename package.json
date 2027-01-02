@@ -1,5 +1,5 @@
 {
-  "name": "cryptex",
+  "name": "muts-slides-time",
   "author": "james",
   "version": "1.0.1",
   "keywords": [
@@ -7,7 +7,7 @@
   ],
   "private": true,
   "pebble": {
-    "displayName": "Cryptex",
+    "displayName": "Mut's Slides Time",
     "uuid": "8462047a-174a-464b-8286-27e2783206f5",
     "sdkVersion": "3",
     "enableMultiJS": true,
@@ -45,9 +45,7 @@
       "SFX_START_HOUR",
       "SFX_END_HOUR",
       "BACKDROP",
-      "ETCHED",
-      "FX3D_MODE",
-      "FX3D_SHADOW"
+      "ETCHED"
     ],
     "resources": {
       "media": [
