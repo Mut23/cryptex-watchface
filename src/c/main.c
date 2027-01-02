@@ -19,10 +19,14 @@ enum {
 enum { STYLE_NONE, STYLE_BAR, STYLE_FRAME, STYLE_COUNT };
 // When the mechanical sound is allowed to play. The sound switch itself turns it off entirely.
 enum { SFX_MODE_MINUTE, SFX_MODE_HOUR, SFX_MODE_SCHEDULE, SFX_MODE_COUNT };
+// The face behind the digits: the original plain black, the machined industrial plate, or
+// the dark obsidian plate. Numeric values are stable, so saved settings keep their meaning.
+enum { BACKDROP_NONE, BACKDROP_INDUSTRIAL, BACKDROP_DARK, BACKDROP_COUNT };
 // Key 1 held an earlier settings layout; keys 2 and 3 are the temperature and its time.
 // Key 5 had no sound options, key 6 added the on/off switch and volume, key 7 the conditions,
 // key 8 the industrial column backdrop, key 9 the etched numerals, key 10 the inlay shade,
 // and key 11 drops that shade now that the inlay is always drawn in its original colour.
+// BACKDROP later became a three-way background choice; its byte and the layout are unchanged.
 enum {
   PERSIST_TEMP = 2, PERSIST_STAMP = 3,
   PERSIST_SETTINGS = 5, PERSIST_SETTINGS_V2 = 6, PERSIST_SETTINGS_V3 = 7,
@@ -41,7 +45,7 @@ typedef struct {
   uint8_t sfx_volume;   // 0..100, speaker platforms only
   uint8_t sfx_mode;     // SFX_MODE_*: every spin, on the hour, or within a range of hours
   uint8_t sfx_start_hour, sfx_end_hour;   // inclusive, for SFX_MODE_SCHEDULE
-  uint8_t backdrop;     // machined vertical tracks behind the digits
+  uint8_t backdrop;     // BACKDROP_*: plain black, industrial plate or dark plate
   uint8_t etched;       // digits cut into the plate rather than printed on it
 } Settings;
 
@@ -488,10 +492,10 @@ static GColor cell_ink(int r, int c, GColor accent) {
     return s_settings.style == STYLE_BAR ? PBL_IF_COLOR_ELSE(on_accent(accent), GColorBlack) : GColorWhite;
   }
   if (phone_lost_row(r)) return PBL_IF_COLOR_ELSE(GColorSunsetOrange, GColorWhite);
-  // On the grey industrial plate a dark grey half-hidden glyph would disappear into
-  // the background, so use a lighter one there.
+  // On either plate a dark grey half-hidden glyph would disappear into the background,
+  // so use a lighter one there.
   if (r == 0 || r == ROWS - 1) {
-    return PBL_IF_COLOR_ELSE(s_settings.backdrop ? GColorLightGray : GColorDarkGray, GColorWhite);
+    return PBL_IF_COLOR_ELSE(s_settings.backdrop != BACKDROP_NONE ? GColorLightGray : GColorDarkGray, GColorWhite);
   }
   // battery digits are yellow, or orange once the charge is low
   if (battery_cell(row_kind(r), c)) {
@@ -585,6 +589,53 @@ static void backdrop_detail(GContext *ctx, int h, int x0, int col_w) {
   }
 }
 
+// ------------------------------------------------------- dark obsidian backdrop --
+
+// A second, much quieter face: near-black glass with a sparse stippled grain. Unlike the
+// industrial plate it has no bright rails, sprocket holes, seams or rivets - only a closed
+// 1px line on both edges of each column, in dark grey so it stays subtle on the black ground.
+#if defined(PBL_COLOR)
+static void dark_plate_texture(GContext *ctx, GRect b) {
+  GBitmap *fb = graphics_capture_frame_buffer(ctx);
+  if (!fb) return;
+  GBitmapFormat format = gbitmap_get_format(fb);
+  if (format == GBitmapFormat8Bit || format == GBitmapFormat8BitCircular) {
+    uint8_t grain = GColorDarkGrayARGB8;
+    for (int py = 0; py < b.size.h; py++) {
+      GBitmapDataRowInfo info = gbitmap_get_data_row_info(fb, b.origin.y + py);
+      int from = b.origin.x, to = b.origin.x + b.size.w;
+      if (from < info.min_x) from = info.min_x;
+      if (to > info.max_x + 1) to = info.max_x + 1;
+      for (int x = from; x < to; x++) {
+        int px = x - b.origin.x;
+        // Two sparse, coprime stipple patterns: a fine frosted grain, never a solid line.
+        if ((px % 9) == 4 && (py % 6) == 1) info.data[x] = grain;
+        else if ((px % 23) == 7 && (py % 11) == 3) info.data[x] = grain;
+      }
+    }
+  }
+  graphics_release_frame_buffer(ctx, fb);
+}
+#endif
+
+static void dark_backdrop_base(GContext *ctx, GRect b) {
+  graphics_context_set_fill_color(ctx, GColorBlack);
+  graphics_fill_rect(ctx, GRect(0, 0, b.size.w, b.size.h), 0, GCornerNone);
+#if defined(PBL_COLOR)
+  dark_plate_texture(ctx, b);
+#endif
+}
+
+static void dark_backdrop_detail(GContext *ctx, int h, int x0, int col_w) {
+  graphics_context_set_fill_color(ctx, PBL_IF_COLOR_ELSE(GColorDarkGray, GColorWhite));
+  int slot_w = col_w - 4;
+  for (int c = 0; c < COLS; c++) {
+    int sx = x0 + c * col_w - col_w / 4 + 2;
+    graphics_fill_rect(ctx, GRect(sx - 1, 0, 1, h), 0, GCornerNone);
+    graphics_fill_rect(ctx, GRect(sx + slot_w, 0, 1, h), 0, GCornerNone);
+  }
+}
+
 static void canvas_update(Layer *layer, GContext *ctx) {
   // Lay out within whatever Timeline Quick View leaves visible.
   GRect b = layer_get_unobstructed_bounds(layer);
@@ -604,16 +655,18 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   GColor accent = PBL_IF_COLOR_ELSE((GColor){ .argb = s_settings.accent }, GColorWhite);
   bool bar = s_settings.style == STYLE_BAR, frame = s_settings.style == STYLE_FRAME;
 #if defined(PBL_COLOR)
-  bool etched = s_settings.backdrop && s_settings.etched;
+  bool etched = s_settings.backdrop == BACKDROP_INDUSTRIAL && s_settings.etched;
 #endif
   int time_top = y0 + TIME_ROW * row_h;
 
-  if (s_settings.backdrop) backdrop_base(ctx, b);
+  if (s_settings.backdrop == BACKDROP_INDUSTRIAL) backdrop_base(ctx, b);
+  else if (s_settings.backdrop == BACKDROP_DARK) dark_backdrop_base(ctx, b);
   if (bar) {
     graphics_context_set_fill_color(ctx, accent);
     graphics_fill_rect(ctx, GRect(0, time_top, w, row_h), 0, GCornerNone);
   }
-  if (s_settings.backdrop) backdrop_detail(ctx, h, x0, col_w);
+  if (s_settings.backdrop == BACKDROP_INDUSTRIAL) backdrop_detail(ctx, h, x0, col_w);
+  else if (s_settings.backdrop == BACKDROP_DARK) dark_backdrop_detail(ctx, h, x0, col_w);
 
   int32_t now = now_ms();
   for (int c = 0; c < COLS; c++) {
@@ -739,7 +792,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   changed |= read_setting(iter, MESSAGE_KEY_SFX_MODE, &s_settings.sfx_mode, SFX_MODE_COUNT);
   changed |= read_setting(iter, MESSAGE_KEY_SFX_START_HOUR, &s_settings.sfx_start_hour, 24);
   changed |= read_setting(iter, MESSAGE_KEY_SFX_END_HOUR, &s_settings.sfx_end_hour, 24);
-  changed |= read_setting(iter, MESSAGE_KEY_BACKDROP, &s_settings.backdrop, 2);
+  changed |= read_setting(iter, MESSAGE_KEY_BACKDROP, &s_settings.backdrop, BACKDROP_COUNT);
   changed |= read_setting(iter, MESSAGE_KEY_ETCHED, &s_settings.etched, 2);
   Tuple *accent = dict_find(iter, MESSAGE_KEY_ACCENT);
   if (accent) {
@@ -793,7 +846,7 @@ static void load_settings(void) {
     .sfx_mode = SFX_MODE_MINUTE,
     .sfx_start_hour = 9,
     .sfx_end_hour = 18,
-    .backdrop = 1,
+    .backdrop = BACKDROP_INDUSTRIAL,
     .etched = 1,
   };
   Settings saved;

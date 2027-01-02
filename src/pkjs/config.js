@@ -44,17 +44,22 @@ module.exports = [
       },
       { type: 'color', messageKey: 'ACCENT', label: 'Highlight colour', defaultValue: 'FF0000', sunlight: true, capabilities: ['COLOR'] },
       {
-        type: 'toggle',
+        type: 'select',
         messageKey: 'BACKDROP',
-        label: 'Industrial column backdrop',
-        description: 'A single brushed metal plate with four vertical tread tracks closed on both edges by the same continuous dark line, plus a bright rail with punched sprocket holes on the left. No 2px dark borders, corner rivets or horizontal seams. Digits sit directly on the plate, with no black tiles or backplates behind them. Switch off for the original plain black face.',
-        defaultValue: true
+        label: 'Background style',
+        defaultValue: '1',
+        options: [
+          { label: 'Plain black (original)', value: '0' },
+          { label: 'Industrial plate', value: '1' },
+          { label: 'Dark obsidian', value: '2' }
+        ],
+        description: 'The face behind the digits. Industrial plate is the brushed metal chassis with closed column lines, a left rail and sprocket holes. Dark obsidian is near-black frosted glass with a faint stippled grain and quiet dark-grey column lines, with no rails, holes, seams or rivets. Pick Plain black for the original face. Etched-in digits only apply to the industrial plate.'
       },
       {
         type: 'toggle',
         messageKey: 'ETCHED',
         label: 'Etched-in digits',
-        description: 'Instead of flat printed digits, each numeral is cut into the metal plate: a black wall 1 px up-left, a light-grey lit lip 1 px down-right, and the inlay at its true position. White, yellow/orange battery and time-row accent colours all stay in their original colour, with no tooling marks inside the groove. Only applies while the industrial backdrop is on.',
+        description: 'Instead of flat printed digits, each numeral is cut into the metal plate: a black wall 1 px up-left, a light-grey lit lip 1 px down-right, and the inlay at its true position. White, yellow/orange battery and time-row accent colours all stay in their original colour, with no tooling marks inside the groove. Only applies with the Industrial plate background.',
         defaultValue: true
       },
       { type: 'toggle', messageKey: 'ANIMATE', label: 'Spin columns when they change', defaultValue: true },

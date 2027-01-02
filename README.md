@@ -13,22 +13,23 @@ are random digits. Each column spins like a ring, neighbouring columns in opposi
   black-and-white watches).
 - **Look:** the time row can be left plain or marked with a solid bar or an outline in a colour
   of your choice. The spinning animation can be switched off.
-- **Industrial backdrop:** one continuous brushed metal plate behind the digits, with four
-  vertical tread tracks closed on both edges by the same continuous 1 px line (black on colour
-  watches, white on black-and-white), with a bright rail and punched sprocket holes at a fixed
-  pitch on the left edge. There are no 2 px dark borders, corner rivets, horizontal seams, slot
-  fills, tile faces or digit backplates: the digits sit directly on the plate, so no black blocks
-  appear in front of the industrial background. On colour watches the plate has a fine dithered
-  vertical grain; on black-and-white watches the rails and texture are dithered throughout.
-  Toggle "Industrial column backdrop" in the settings page to return to the original plain
-  black face.
+- **Background styles:** the "Background style" setting offers three faces behind the digits.
+  *Plain black* is the original. *Industrial plate* is one continuous brushed metal plate with
+  four vertical tread tracks closed on both edges by the same continuous 1 px line (black on
+  colour watches, white on black-and-white), a bright rail and punched sprocket holes at a fixed
+  pitch on the left edge, plus a fine dithered vertical grain on colour watches. It has no 2 px
+  dark borders, corner rivets, horizontal seams, slot fills, tile faces or digit backplates, so
+  no black blocks appear in front of it. *Dark obsidian* is a second, quieter face: near-black
+  frosted glass with a sparse stippled grain and a 1 px dark-grey closed line on both edges of
+  each column, with no rails, sprocket holes, seams or rivets. Digits sit directly on either
+  plate, and the colour coding plus the time-row bar or outline are unchanged on all three.
 - **Etched digits:** on colour watches the numerals can be drawn as inlays cut into the plate
   instead of flat printed blocks, in three clean layers: a black groove wall 1 px up-left, a
   light-grey lit lip 1 px down-right, and the coloured inlay at its true position. There are no
   tooling marks inside the groove. The inlay always uses its original colour, so the existing
   colour coding (white digits, yellow/orange battery, accent time row) is unchanged; spinning,
   clipping and Quiet Time logic are untouched. "Etched-in digits" in the settings page turns the
-  effect off; it only applies while the industrial backdrop is on. Black-and-white watches have
+  effect off; it only applies with the Industrial plate background. Black-and-white watches have
   no grey levels for a bevel and keep their original flat glyphs.
 - **Mechanical sound:** on watches with a speaker (Pebble Time 2 / Pebble 2 Duo, PebbleOS 4.9+),
   a spin is accompanied by a pure escapement tick-tock (four clean "tick / tock" impulses every

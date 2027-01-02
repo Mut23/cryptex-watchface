@@ -1,6 +1,6 @@
 // Keep the dependent settings in step with the watch's capabilities and with each other:
 // no speaker or no animation -> no sound options; sound off -> no conditions;
-// only the scheduled mode -> show the hour range; backdrop off -> no etched digits.
+// only the scheduled mode -> show the hour range; only the industrial plate -> etched digits.
 // Follows Logograph's settings logic.
 module.exports = function () {
   var clayConfig = this;
@@ -34,9 +34,9 @@ module.exports = function () {
       var soundOn = sound ? !!sound.get() : true;
       var withSound = hasSpeaker && animateOn && soundOn;
       var scheduled = withSound && parseInt(value(mode), 10) === 2;
-      var backdropOn = backdrop ? !!backdrop.get() : true;
+      var industrial = backdrop ? parseInt(value(backdrop), 10) === 1 : true;
 
-      show(etched, backdropOn);
+      show(etched, industrial);
       show(sound, hasSpeaker && animateOn);
       show(mode, withSound);
       show(volume, withSound);
