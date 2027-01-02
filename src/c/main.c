@@ -493,8 +493,8 @@ static GColor cell_ink(int r, int c, GColor accent) {
 // by the same continuous 1px line (black on colour plates, white on black-and-white), so
 // each column reads as one uniform outline; a bright rail on the left and matching
 // sprocket holes punched through both edges keep the machinery feel. The topmost and
-// bottommost row bands plus the narrow left/right edge strips carry yellow/black diagonal
-// caution stripes as a warning frame.
+// bottommost row bands plus the empty margins left of the first digit and right of the
+// last one carry yellow/black diagonal caution stripes as a warning frame.
 // There is no 2px dark border, no corner rivets and no horizontal seams. The base (with
 // the stripes) is drawn before the time highlight (so a solid bar still shows), the fine
 // detail after it (so the rails and holes run unbroken through the striped bands too).
@@ -563,11 +563,13 @@ static void hazard_pixel(GBitmapDataRowInfo *info, int x, bool yellow, bool eigh
 }
 
 // Caution tape frames the plate: 45-degree yellow/black diagonals on the top and bottom
-// row bands, plus narrow vertical strips down the left and right edges. It is part of the
-// plate, not a layer on top: backdrop_detail() then paints the closed column lines, bright
-// rail and sprocket holes over it, so no line work is interrupted. One continuous stripe
-// phase ((x + y) & 15) is used for all four sides, so the corners join cleanly.
-static void hazard_frame(GContext *ctx, GRect b, int y0, int row_h) {
+// row bands, plus vertical strips covering the whole empty margin outside the digit grid on
+// the left and right. That way the three middle rows are framed on all four sides, so the
+// tape does not stop short at the ends of the digit rows. It is part of the plate, not a
+// layer on top: backdrop_detail() then paints the closed column lines, bright rail and
+// sprocket holes over it, so no line work is interrupted. One continuous stripe phase
+// ((x + y) & 15) is used for all four sides, so the corners join cleanly.
+static void hazard_frame(GContext *ctx, GRect b, int y0, int row_h, int x0, int grid_w) {
   GBitmap *fb = graphics_capture_frame_buffer(ctx);
   if (!fb) return;
 #if defined(PBL_COLOR)
@@ -594,14 +596,16 @@ static void hazard_frame(GContext *ctx, GRect b, int y0, int row_h) {
       }
     }
   }
-  // The two vertical edge strips, about 3px wide, in the margin outside the outer rails.
-  int edge = PBL_IF_ROUND_ELSE(4, 3);
+  // The two vertical strips: everything outside the digit grid, from the screen edge up to
+  // the first glyph and from the last glyph back out to the other edge. On a 144px face the
+  // grid starts at x0 = 13 and ends at 132, so the margins are 13px and 12px wide; round
+  // faces get proportionally wider margins. The narrow outer edge is included in them.
+  const int from_lx[2] = { 0, x0 + grid_w };
+  const int to_lx[2] = { x0, b.size.w };
   for (int side = 0; side < 2; side++) {
-    int from_lx = side == 0 ? 0 : b.size.w - edge;
-    int to_lx = from_lx + edge;
     for (int py = 0; py < b.size.h; py++) {
       GBitmapDataRowInfo info = gbitmap_get_data_row_info(fb, b.origin.y + py);
-      int from = b.origin.x + from_lx, to = b.origin.x + to_lx;
+      int from = b.origin.x + from_lx[side], to = b.origin.x + to_lx[side];
       if (from < info.min_x) from = info.min_x;
       if (to > info.max_x + 1) to = info.max_x + 1;
       for (int x = from; x < to; x++) {
@@ -731,7 +735,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
 
   if (s_settings.backdrop == BACKDROP_INDUSTRIAL) {
     backdrop_base(ctx, b);
-    hazard_frame(ctx, b, y0, row_h);
+    hazard_frame(ctx, b, y0, row_h, x0, (COLS - 1) * col_w + glyph_w);
   }
   else if (s_settings.backdrop == BACKDROP_DARK) dark_backdrop_base(ctx, b);
   if (bar) {
