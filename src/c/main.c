@@ -510,10 +510,14 @@ static GColor cell_ink(int r, int c, GColor accent) {
 // vertical tread tracks, one under each column of digits. Both edges of a track are closed
 // by the same continuous 1px line (black on colour plates, white on black-and-white), so
 // each column reads as one uniform outline; a bright rail on the left and matching
-// sprocket holes punched through both edges keep the machinery feel. There is no 2px
-// dark border, no corner rivets and no horizontal seams. The base is drawn before the
-// time highlight (so a solid bar still shows), the fine detail after it (so the rails
-// run unbroken through the time row).
+// sprocket holes punched through both edges keep the machinery feel. The topmost and
+// bottommost row bands carry yellow/black diagonal caution stripes as a warning trim.
+// There is no 2px dark border, no corner rivets and no horizontal seams. The base (with
+// the stripes) is drawn before the time highlight (so a solid bar still shows), the fine
+// detail after it (so the rails and holes run unbroken through the striped bands too).
+
+// Width in pixels of one diagonal stripe: 8px yellow, then 8px black, at 45 degrees.
+#define HAZARD_STRIPE 8
 
 #if defined(PBL_COLOR)
 // One continuous industrial plate: sparse vertical brushing grain over the whole visible
@@ -560,6 +564,46 @@ static void backdrop_base(GContext *ctx, GRect b) {
     }
   }
 #endif
+}
+
+// Caution tape on the two outer horizontal bands: the whole top row band and the whole
+// bottom row band are filled with 45-degree yellow/black diagonals. Written straight to
+// the frame buffer so the narrow stripes stay crisp without drawing thousands of rects.
+// It is part of the plate, not a layer on top: backdrop_detail() then paints the closed
+// column lines, bright rail and sprocket holes over it, so no line work is interrupted.
+static void hazard_bands(GContext *ctx, GRect b, int y0, int row_h) {
+  GBitmap *fb = graphics_capture_frame_buffer(ctx);
+  if (!fb) return;
+#if defined(PBL_COLOR)
+  GBitmapFormat format = gbitmap_get_format(fb);
+  bool eight_bit = (format == GBitmapFormat8Bit || format == GBitmapFormat8BitCircular);
+#endif
+  // Only the first and last row bands; clip to the part left visible by Quick View.
+  const int starts[2] = { y0, y0 + (ROWS - 1) * row_h };
+  for (int band = 0; band < 2; band++) {
+    int from_y = starts[band], to_y = from_y + row_h;
+    if (from_y < 0) from_y = 0;
+    if (to_y > b.size.h) to_y = b.size.h;
+    for (int py = from_y; py < to_y; py++) {
+      GBitmapDataRowInfo info = gbitmap_get_data_row_info(fb, b.origin.y + py);
+      int from = b.origin.x, to = b.origin.x + b.size.w;
+      if (from < info.min_x) from = info.min_x;
+      if (to > info.max_x + 1) to = info.max_x + 1;
+      for (int x = from; x < to; x++) {
+        // (x + y) makes the boundary a 45-degree diagonal; using absolute local y keeps
+        // one continuous stripe direction across both the top and the bottom band.
+        bool yellow = ((((x - b.origin.x) + py) & (HAZARD_STRIPE * 2 - 1)) < HAZARD_STRIPE);
+#if defined(PBL_COLOR)
+        if (eight_bit) info.data[x] = yellow ? GColorYellowARGB8 : GColorBlackARGB8;
+#else
+        // Black-and-white panels have no yellow: white takes its place in the tape.
+        if (yellow) info.data[x / 8] |= (1 << (x % 8));
+        else info.data[x / 8] &= ~(1 << (x % 8));
+#endif
+      }
+    }
+  }
+  graphics_release_frame_buffer(ctx, fb);
 }
 
 static void backdrop_detail(GContext *ctx, int h, int x0, int col_w) {
@@ -678,7 +722,10 @@ static void canvas_update(Layer *layer, GContext *ctx) {
 #endif
   int time_top = y0 + TIME_ROW * row_h;
 
-  if (s_settings.backdrop == BACKDROP_INDUSTRIAL) backdrop_base(ctx, b);
+  if (s_settings.backdrop == BACKDROP_INDUSTRIAL) {
+    backdrop_base(ctx, b);
+    hazard_bands(ctx, b, y0, row_h);
+  }
   else if (s_settings.backdrop == BACKDROP_DARK) dark_backdrop_base(ctx, b);
   if (bar) {
     graphics_context_set_fill_color(ctx, accent);

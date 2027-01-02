@@ -19,9 +19,11 @@ opposite directions.
   four vertical tread tracks closed on both edges by the same continuous 1 px line (black on
   colour watches, white on black-and-white), a bright rail on the left and matching 4 x 4
   sprocket holes punched through both edges, spaced by their own size and the track width,
-  plus a fine dithered vertical grain on colour watches. It has no 2 px dark borders, corner
-  rivets, horizontal seams, slot fills, tile faces or digit backplates, so no black blocks
-  appear in front of it. *Dark obsidian* is a second, quieter face: charcoal-grey frosted glass
+  plus a fine dithered vertical grain on colour watches. The topmost and bottommost row bands
+  are trimmed with yellow/black 45-degree diagonal caution stripes as a warning decoration;
+  the closed lines, rail and holes are drawn over them so they stay unbroken. Black-and-white
+  watches use white in place of yellow. It has no 2 px dark borders, corner rivets, horizontal
+  seams, slot fills, tile faces or digit backplates, so no black blocks appear in front of it. *Dark obsidian* is a second, quieter face: charcoal-grey frosted glass
   (a fine 5/16 dither of dark grey over black, since the watch palette has no grey between the
   two) and a 1 px dark-grey closed line on both edges of each column, with no rails, sprocket
   holes, seams or rivets. Digits sit directly on either plate, and the colour coding plus the
