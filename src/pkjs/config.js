@@ -84,8 +84,9 @@ module.exports = [
         options: [
           { label: 'Every spin (every minute)', value: '0' },
           { label: 'On the hour only', value: '1' },
-          { label: 'Only during these hours', value: '2' }
-        ]
+          { label: 'On the hour, only during these hours', value: '2' }
+        ],
+        description: 'Hourly options play only on the spin that rolls the hour over; the minute spins in between stay silent.'
       },
       {
         type: 'select',
@@ -100,7 +101,7 @@ module.exports = [
         label: 'To (hour, inclusive)',
         defaultValue: '18',
         options: HOUR_OPTIONS,
-        description: 'A range that runs past midnight (e.g. 22 to 06) is allowed.'
+        description: 'Only the hourly spin inside this range makes a sound (e.g. 09 to 18 means once at each hour from 09:00 to 18:00). A range that runs past midnight (e.g. 22 to 06) is allowed.'
       },
       {
         type: 'slider',

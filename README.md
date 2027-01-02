@@ -35,10 +35,12 @@ are random digits. Each column spins like a ring, neighbouring columns in opposi
   a spin is accompanied by a rolling belt loop, an escapement gear loop and a crisp locking click,
   mixed through the Speaker API for exactly as long as the rings turn. The settings page has an
   on/off switch (off = completely silent), a **when to play** condition — every spin (once a
-  minute, the default), on the hour only, or only during a chosen range of hours (inclusive start
-  and end hour; a range that wraps past midnight is allowed) — and a volume slider (5–100%,
-  default 20%). Quiet Time always mutes it, whatever the condition. Watches without a speaker
-  carry no audio code or resources and show no sound options.
+  minute, the default), on the hour only, or on the hour within a chosen range of hours
+  (inclusive start and end hour; a range that wraps past midnight is allowed) — and a volume
+  slider (5–100%, default 20%). Both hourly conditions play only on the one spin that rolls the
+  hour over, never on the minute spins in between; the range simply limits which of those hourly
+  spins are audible. Quiet Time always mutes it, whatever the condition. Watches without a
+  speaker carry no audio code or resources and show no sound options.
 - **Phone link:** when the phone disconnects the watch buzzes and the row above the time reads `NOBT`.
 - **Temperature:** from [Open-Meteo](https://open-meteo.com) using the phone's location, refreshed
   every 30 minutes. Location and weather are only looked up when a row shows the temperature.

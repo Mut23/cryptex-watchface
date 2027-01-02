@@ -107,6 +107,7 @@ static Ring s_rings[COLS];
 static AppTimer *s_frame_timer;      // runs while any ring is spinning
 static time_t s_epoch;               // launch time, so millisecond clocks fit in 32 bits
 static bool s_sfx_playing;           // the current spin has sound, so play a click when it stops
+static int s_last_hour = -1;         // hour seen on the previous minute tick, to spot an hour rollover
 
 static bool s_connected;
 static BatteryChargeState s_battery;
@@ -398,13 +399,17 @@ static void spin(int c, const char *next, bool down, int filler, int32_t start) 
 }
 
 // Whether the mechanical sound may play for a spin happening at time t. The master switch,
-// the volume, Quiet Time and the chosen condition all have a say.
-static bool sound_allowed(const struct tm *t) {
+// the volume, Quiet Time and the chosen condition all have a say. `hour_turn` marks the one
+// spin per hour that actually rolls the hour over; every other spin is a minute spin.
+static bool sound_allowed(const struct tm *t, bool hour_turn) {
   if (!s_settings.sfx_enabled || s_settings.sfx_volume == 0 || quiet_time_is_active()) return false;
   switch (s_settings.sfx_mode) {
     case SFX_MODE_HOUR:   // only the spin at the top of the hour
-      return t->tm_min == 0;
-    case SFX_MODE_SCHEDULE: {   // an inclusive hour range, allowed to wrap past midnight
+      return hour_turn;
+    case SFX_MODE_SCHEDULE: {   // that same hourly spin, but only inside the chosen hours
+      // Without the hour_turn check this would fire on every minute spin in the range,
+      // which is exactly the "plays every minute" behaviour the setting must avoid.
+      if (!hour_turn) return false;
       int h = t->tm_hour, a = s_settings.sfx_start_hour, b = s_settings.sfx_end_hour;
       return a <= b ? (h >= a && h <= b) : (h >= a || h <= b);
     }
@@ -414,7 +419,7 @@ static bool sound_allowed(const struct tm *t) {
 }
 
 // Works out what every cell should show now and spins the rings where something changed.
-static void refresh(bool launch) {
+static void refresh(bool launch, bool hour_turn) {
   time_t t_now = time(NULL);
   struct tm *t = localtime(&t_now);
   char next[ROWS][COLS];
@@ -463,7 +468,7 @@ static void refresh(bool launch) {
   // and frame_tick adds the locking click once the last ring stops. The chosen condition
   // (every spin / on the hour / scheduled hours), the switch and Quiet Time all apply.
   s_sfx_playing = false;
-  if (turning && s_settings.animate && sound_allowed(t)) {
+  if (turning && s_settings.animate && sound_allowed(t, hour_turn)) {
     sfx_play_spin(spin_ms, s_settings.sfx_volume);
     s_sfx_playing = true;
   }
@@ -715,19 +720,24 @@ static void tick_handler(struct tm *t, TimeUnits changed) {
   if (t->tm_min % WEATHER_INTERVAL_MIN == 0 || (overdue && t->tm_min % WEATHER_RETRY_MIN == 0)) {
     request_weather();
   }
-  refresh(false);
+  // Compare the hour ourselves rather than relying on tm_min == 0: a battery, Bluetooth or
+  // settings refresh can also happen during the first minute of an hour, and only the tick
+  // that actually rolls the hour over is the "hour spin" the sound conditions refer to.
+  bool hour_turn = (s_last_hour >= 0 && t->tm_hour != s_last_hour);
+  s_last_hour = t->tm_hour;
+  refresh(false, hour_turn);
 }
 
 static void battery_handler(BatteryChargeState state) {
   s_battery = state;
-  refresh(false);
+  refresh(false, false);
 }
 
 static void connection_handler(bool connected) {
   bool lost = s_connected && !connected;
   s_connected = connected;
   if (lost && s_settings.bt_alert && !quiet_time_is_active()) vibes_double_pulse();
-  refresh(false);
+  refresh(false, false);
   if (connected) request_weather();
 }
 
@@ -776,7 +786,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     persist_write_int(PERSIST_TEMP, s_temp);
     persist_write_int(PERSIST_STAMP, s_temp_stamp);
   }
-  refresh(false);
+  refresh(false, false);
 }
 
 // ------------------------------------------------------------------ window --
@@ -789,7 +799,7 @@ static void window_load(Window *window) {
 
   // Start from blank rings so everything spins into place.
   memset(s_cur, ' ', sizeof(s_cur));
-  refresh(true);
+  refresh(true, false);
 }
 
 static void window_unload(Window *window) {
@@ -865,6 +875,8 @@ static void init(void) {
   }
   s_epoch = time(NULL);
   srand(s_epoch);
+  struct tm *launch_t = localtime(&s_epoch);
+  s_last_hour = launch_t ? launch_t->tm_hour : -1;
   s_battery = battery_state_service_peek();
   s_connected = connection_service_peek_pebble_app_connection();
   sfx_init();
