@@ -22,15 +22,13 @@ are random digits. Each column spins like a ring, neighbouring columns in opposi
   throughout. Toggle "Industrial column backdrop" in the settings page to return to the
   original plain black face.
 - **Etched digits:** on colour watches the numerals can be drawn as inlays cut into the plate
-  instead of flat printed blocks: a dark upper-left wall, a lit lower-right lip and faint
-  tooling marks inside the coloured inlay, so they read as etched machinery. The existing colour
-  coding (white digits, yellow/orange battery, accent time row) is unchanged, and spinning,
-  clipping and Quiet Time logic are untouched. "Inlay shade" drops every colour channel one step
-  on the watch's 2-bit-per-channel palette (white becomes light grey, yellow a deeper brass), so
-  the inlay sits deeper in the metal while keeping its hue; "Bright" restores the original
-  colour. "Etched-in digits" in the settings page turns the effect off; it only applies while the
-  industrial backdrop is on. Black-and-white watches have no grey levels for a bevel and keep
-  their original flat glyphs.
+  instead of flat printed blocks, in three clean layers: a black groove wall 2 px up-left, a
+  light-grey lit lip 2 px down-right, and the coloured inlay at its true position. There are no
+  tooling marks inside the groove. The inlay always uses its original colour, so the existing
+  colour coding (white digits, yellow/orange battery, accent time row) is unchanged; spinning,
+  clipping and Quiet Time logic are untouched. "Etched-in digits" in the settings page turns the
+  effect off; it only applies while the industrial backdrop is on. Black-and-white watches have
+  no grey levels for a bevel and keep their original flat glyphs.
 - **Mechanical sound:** on watches with a speaker (Pebble Time 2 / Pebble 2 Duo, PebbleOS 4.9+),
   a spin is accompanied by a pure escapement tick-tock (four clean "tick / tock" impulses every
   500 ms, alternating timbres) played as a single Speaker API track for exactly as long as the

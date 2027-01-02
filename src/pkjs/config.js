@@ -54,19 +54,8 @@ module.exports = [
         type: 'toggle',
         messageKey: 'ETCHED',
         label: 'Etched-in digits',
-        description: 'Instead of flat printed digits, each numeral is cut into the metal plate: a dark upper-left wall, a lit lower-right lip, faint tooling marks in the inlay. Colours (including the yellow battery digits) stay the same. Only applies while the industrial backdrop is on.',
+        description: 'Instead of flat printed digits, each numeral is cut into the metal plate: a black wall 2 px up-left, a light-grey lit lip 2 px down-right, and the inlay at its true position. White, yellow/orange battery and time-row accent colours all stay in their original colour, with no tooling marks inside the groove. Only applies while the industrial backdrop is on.',
         defaultValue: true
-      },
-      {
-        type: 'select',
-        messageKey: 'ETCH_SHADE',
-        label: 'Inlay shade',
-        defaultValue: '1',
-        options: [
-          { label: 'Bright (original colour)', value: '0' },
-          { label: 'Darkened one step', value: '1' }
-        ],
-        description: 'Drops each colour channel one step on the watch palette, so the inlay sits deeper in the plate while keeping its hue (white becomes light grey, yellow a deeper brass).'
       },
       { type: 'toggle', messageKey: 'ANIMATE', label: 'Spin columns when they change', defaultValue: true },
       {
