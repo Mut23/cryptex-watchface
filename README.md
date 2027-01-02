@@ -16,13 +16,14 @@ are random digits. Each column spins like a ring, neighbouring columns in opposi
 - **Background styles:** the "Background style" setting offers three faces behind the digits.
   *Plain black* is the original. *Industrial plate* is one continuous brushed metal plate with
   four vertical tread tracks closed on both edges by the same continuous 1 px line (black on
-  colour watches, white on black-and-white), a bright rail and punched sprocket holes at a fixed
-  pitch on the left edge, plus a fine dithered vertical grain on colour watches. It has no 2 px
-  dark borders, corner rivets, horizontal seams, slot fills, tile faces or digit backplates, so
-  no black blocks appear in front of it. *Dark obsidian* is a second, quieter face: near-black
-  frosted glass with a sparse stippled grain and a 1 px dark-grey closed line on both edges of
-  each column, with no rails, sprocket holes, seams or rivets. Digits sit directly on either
-  plate, and the colour coding plus the time-row bar or outline are unchanged on all three.
+  colour watches, white on black-and-white), a bright rail and 4 x 4 punched sprocket holes on
+  the left edge spaced by their own size and the track width, plus a fine dithered vertical
+  grain on colour watches. It has no 2 px dark borders, corner rivets, horizontal seams, slot
+  fills, tile faces or digit backplates, so no black blocks appear in front of it. *Dark
+  obsidian* is a second, quieter face: near-black frosted glass with a sparse stippled grain and
+  a 1 px dark-grey closed line on both edges of each column, with no rails, sprocket holes, seams
+  or rivets. Digits sit directly on either plate, and the colour coding plus the time-row bar or
+  outline are unchanged on all three.
 - **Etched digits:** on colour watches the numerals can be drawn as inlays cut into the plate
   instead of flat printed blocks, in three clean layers: a black groove wall 1 px up-left, a
   light-grey lit lip 1 px down-right, and the coloured inlay at its true position. There are no

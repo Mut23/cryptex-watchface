@@ -567,6 +567,11 @@ static void backdrop_detail(GContext *ctx, int h, int x0, int col_w) {
   // (the same colour as the left inner bevel), white on black-and-white ones.
   GColor edge = PBL_IF_COLOR_ELSE(GColorBlack, GColorWhite);
   int slot_w = col_w - 4;
+  // Double the old 2x2 punch and derive the pitch from the punch size and the width of the
+  // track: a wider track gets a wider spacing, so the same fraction of the rail stays
+  // punched on every screen instead of using one fixed pitch everywhere.
+  int hole = 4;
+  int pitch = (slot_w + hole) / 2;
 
   for (int c = 0; c < COLS; c++) {
     int sx = x0 + c * col_w - col_w / 4 + 2;
@@ -581,10 +586,10 @@ static void backdrop_detail(GContext *ctx, int h, int x0, int col_w) {
     // Left inner bevel: the same black closed line as the right edge.
     graphics_fill_rect(ctx, GRect(sx, 0, 1, h), 0, GCornerNone);
 #endif
-    // Punched sprocket holes break the left rail at a fixed pitch, as on a tread belt.
+    // Punched sprocket holes break the left rail, as on a tread belt.
     graphics_context_set_fill_color(ctx, GColorBlack);
-    for (int py = 4; py < h - 4; py += 8) {
-      graphics_fill_rect(ctx, GRect(sx - 1, py, 2, 2), 0, GCornerNone);
+    for (int py = pitch / 2; py < h - hole; py += pitch) {
+      graphics_fill_rect(ctx, GRect(sx - 1, py, hole, hole), 0, GCornerNone);
     }
   }
 }
