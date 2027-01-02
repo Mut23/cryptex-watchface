@@ -503,9 +503,10 @@ static GColor cell_ink(int r, int c, GColor accent) {
 // ------------------------------------------------ industrial column backdrop --
 
 // Following Logograph's mechanical chassis: a brushed metal plate with four recessed
-// vertical tread tracks, one under each column of digits. Both edges of a track are the
-// same bright machined rail, so each column is a closed outline; sprocket holes on the
-// left rail keep the machinery feel. There is no dark right border, no corner rivets and
+// vertical tread tracks, one under each column of digits. Both edges of a track are closed
+// by the same continuous 1px line (black on colour plates, white on black-and-white), so
+// each column reads as one uniform outline; a bright rail with punched sprocket holes on
+// the left keeps the machinery feel. There is no 2px dark border, no corner rivets and
 // no horizontal seams. The base is drawn before the time highlight (so a solid bar still
 // shows), the fine detail after it (so the rails run unbroken through the time row).
 
@@ -558,22 +559,26 @@ static void backdrop_base(GContext *ctx, GRect b) {
 
 static void backdrop_detail(GContext *ctx, int h, int x0, int col_w) {
   GColor hi = PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite);
+  // The continuous 1px line that closes each track on both edges: black on colour plates
+  // (the same colour as the left inner bevel), white on black-and-white ones.
+  GColor edge = PBL_IF_COLOR_ELSE(GColorBlack, GColorWhite);
   int slot_w = col_w - 4;
 
   for (int c = 0; c < COLS; c++) {
     int sx = x0 + c * col_w - col_w / 4 + 2;
-    // Both edges of a tread track are the same bright machined rail, so each column reads
-    // as one closed outline. The dark right border, its corner rivets and the horizontal
-    // roller seams are gone: no black line flanks or crosses a column.
+    // Both edges use the same closed line, so a column reads as one uniform outline.
+    // The left edge also carries a bright rail with punched sprocket holes. No 2px dark
+    // border, corner rivets or horizontal seams: nothing else flanks or crosses a column.
     graphics_context_set_fill_color(ctx, hi);
     graphics_fill_rect(ctx, GRect(sx - 1, 0, 1, h), 0, GCornerNone);
+    graphics_context_set_fill_color(ctx, edge);
     graphics_fill_rect(ctx, GRect(sx + slot_w, 0, 1, h), 0, GCornerNone);
-    graphics_context_set_fill_color(ctx, GColorBlack);
 #if defined(PBL_COLOR)
-    // Thin shadow just inside the left rail, giving that edge its machined bevel.
+    // Left inner bevel: the same black closed line as the right edge.
     graphics_fill_rect(ctx, GRect(sx, 0, 1, h), 0, GCornerNone);
 #endif
     // Punched sprocket holes break the left rail at a fixed pitch, as on a tread belt.
+    graphics_context_set_fill_color(ctx, GColorBlack);
     for (int py = 4; py < h - 4; py += 8) {
       graphics_fill_rect(ctx, GRect(sx - 1, py, 2, 2), 0, GCornerNone);
     }
