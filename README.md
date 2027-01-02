@@ -16,10 +16,10 @@ are random digits. Each column spins like a ring, neighbouring columns in opposi
 - **Background styles:** the "Background style" setting offers three faces behind the digits.
   *Plain black* is the original. *Industrial plate* is one continuous brushed metal plate with
   four vertical tread tracks closed on both edges by the same continuous 1 px line (black on
-  colour watches, white on black-and-white), a bright rail and 4 x 4 punched sprocket holes on
-  the left edge spaced by their own size and the track width, plus a fine dithered vertical
-  grain on colour watches. It has no 2 px dark borders, corner rivets, horizontal seams, slot
-  fills, tile faces or digit backplates, so no black blocks appear in front of it. *Dark
+  colour watches, white on black-and-white), a bright rail on the left and matching 4 x 4
+  sprocket holes punched through both edges, spaced by their own size and the track width,
+  plus a fine dithered vertical grain on colour watches. It has no 2 px dark borders, corner
+  rivets, horizontal seams, slot fills, tile faces or digit backplates, so no black blocks appear in front of it. *Dark
   obsidian* is a second, quieter face: near-black frosted glass with a sparse stippled grain and
   a 1 px dark-grey closed line on both edges of each column, with no rails, sprocket holes, seams
   or rivets. Digits sit directly on either plate, and the colour coding plus the time-row bar or

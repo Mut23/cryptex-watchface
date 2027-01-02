@@ -53,7 +53,7 @@ module.exports = [
           { label: 'Industrial plate', value: '1' },
           { label: 'Dark obsidian', value: '2' }
         ],
-        description: 'The face behind the digits. Industrial plate is the brushed metal chassis with closed column lines, a left rail and 4 x 4 sprocket holes spaced by the hole size and track width. Dark obsidian is near-black frosted glass with a faint stippled grain and quiet dark-grey column lines, with no rails, holes, seams or rivets. Pick Plain black for the original face. Etched-in digits only apply to the industrial plate.'
+        description: 'The face behind the digits. Industrial plate is the brushed metal chassis with closed column lines, a left rail and matching 4 x 4 sprocket holes punched through both edges, spaced by the hole size and track width. Dark obsidian is near-black frosted glass with a faint stippled grain and quiet dark-grey column lines, with no rails, holes, seams or rivets. Pick Plain black for the original face. Etched-in digits only apply to the industrial plate.'
       },
       {
         type: 'toggle',
