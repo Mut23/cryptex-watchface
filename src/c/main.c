@@ -493,8 +493,8 @@ static GColor cell_ink(int r, int c, GColor accent) {
 // by the same continuous 1px line (black on colour plates, white on black-and-white), so
 // each column reads as one uniform outline; a bright rail on the left and matching
 // sprocket holes punched through both edges keep the machinery feel. The topmost and
-// bottommost row bands plus the empty margins left of the first digit and right of the
-// last one carry yellow/black diagonal caution stripes as a warning frame.
+// bottommost row bands plus the narrow outer margins beyond the two outer track lines
+// carry yellow/black diagonal caution stripes as a warning frame.
 // There is no 2px dark border, no corner rivets and no horizontal seams. The base (with
 // the stripes) is drawn before the time highlight (so a solid bar still shows), the fine
 // detail after it (so the rails and holes run unbroken through the striped bands too).
@@ -563,13 +563,13 @@ static void hazard_pixel(GBitmapDataRowInfo *info, int x, bool yellow, bool eigh
 }
 
 // Caution tape frames the plate: 45-degree yellow/black diagonals on the top and bottom
-// row bands, plus vertical strips covering the whole empty margin outside the digit grid on
-// the left and right. That way the three middle rows are framed on all four sides, so the
-// tape does not stop short at the ends of the digit rows. It is part of the plate, not a
-// layer on top: backdrop_detail() then paints the closed column lines, bright rail and
-// sprocket holes over it, so no line work is interrupted. One continuous stripe phase
-// ((x + y) & 15) is used for all four sides, so the corners join cleanly.
-static void hazard_frame(GContext *ctx, GRect b, int y0, int row_h, int x0, int grid_w) {
+// row bands, plus narrow vertical strips ONLY outside the two outer track lines. The whole
+// span between the first bright rail and the last closed line belongs to the digit columns
+// and stays plate grey - tape must not spill into the columns that show the digits. It is
+// part of the plate, not a layer on top: backdrop_detail() then paints the closed column
+// lines, bright rail and sprocket holes over it, so no line work is interrupted. One
+// continuous stripe phase ((x + y) & 15) is used for all four sides, so corners join.
+static void hazard_frame(GContext *ctx, GRect b, int y0, int row_h, int x0, int col_w) {
   GBitmap *fb = graphics_capture_frame_buffer(ctx);
   if (!fb) return;
 #if defined(PBL_COLOR)
@@ -596,12 +596,14 @@ static void hazard_frame(GContext *ctx, GRect b, int y0, int row_h, int x0, int 
       }
     }
   }
-  // The two vertical strips: everything outside the digit grid, from the screen edge up to
-  // the first glyph and from the last glyph back out to the other edge. On a 144px face the
-  // grid starts at x0 = 13 and ends at 132, so the margins are 13px and 12px wide; round
-  // faces get proportionally wider margins. The narrow outer edge is included in them.
-  const int from_lx[2] = { 0, x0 + grid_w };
-  const int to_lx[2] = { x0, b.size.w };
+  // The two vertical strips stop at the outer track lines: sx - 1 of the first column is
+  // the bright rail, sx + slot_w of the last column is its closed line (both are painted
+  // later by backdrop_detail). On a 144px face those are x = 6 and x = 139, leaving ~7px
+  // and ~5px of tape; everything from x = 7 to 138 stays the digit columns' plate.
+  int rail_left = x0 - col_w / 4 + 1;
+  int rail_right = x0 + (COLS - 1) * col_w - col_w / 4 + 2 + (col_w - 4);
+  const int from_lx[2] = { 0, rail_right };
+  const int to_lx[2] = { rail_left + 1, b.size.w };
   for (int side = 0; side < 2; side++) {
     for (int py = 0; py < b.size.h; py++) {
       GBitmapDataRowInfo info = gbitmap_get_data_row_info(fb, b.origin.y + py);
@@ -735,7 +737,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
 
   if (s_settings.backdrop == BACKDROP_INDUSTRIAL) {
     backdrop_base(ctx, b);
-    hazard_frame(ctx, b, y0, row_h, x0, (COLS - 1) * col_w + glyph_w);
+    hazard_frame(ctx, b, y0, row_h, x0, col_w);
   }
   else if (s_settings.backdrop == BACKDROP_DARK) dark_backdrop_base(ctx, b);
   if (bar) {
