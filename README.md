@@ -22,9 +22,10 @@ opposite directions.
   sprocket holes punched through both edges, spaced by their own size and the track width,
   plus a fine dithered vertical grain on colour watches. The topmost and bottommost row bands
   are trimmed with yellow/black 45-degree diagonal caution stripes as a warning decoration and
-  show no random digits; the closed lines, rail and holes are drawn over them so they stay
-  unbroken, and even a spinning glyph never crosses the tape. Black-and-white watches use white
-  in place of yellow. It has no 2 px dark borders, corner rivets, horizontal
+  show no random digits; narrow (~3 px) strips down the left and right edges carry the same
+  tape so the four sides form one frame with clean corners. The closed lines, rail and holes
+  are drawn over them so they stay unbroken, and even a spinning glyph never crosses the tape.
+  Black-and-white watches use white in place of yellow. It has no 2 px dark borders, corner rivets, horizontal
   seams, slot fills, tile faces or digit backplates, so no black blocks appear in front of it. *Dark obsidian* is a second, quieter face: charcoal-grey frosted glass
   (a fine 5/16 dither of dark grey over black, since the watch palette has no grey between the
   two) and a 1 px dark-grey closed line on both edges of each column, with no rails, sprocket
